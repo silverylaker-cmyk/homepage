@@ -1,6 +1,14 @@
+// 개원 전에는 병원명·로고·위치·진료시간·예약·비급여·병원소개를 보이지 않습니다.
+// 개원 후 clinicOpen을 true로 바꾸고 clinic 정보를 채우면 숨긴 메뉴와 문구가 돌아옵니다.
+export const site = {
+  name: "귀코목 알지",
+  description: "귀·코·목 증상과 건강 정보를 쉽게 찾아보는 곳",
+  clinicOpen: false,
+};
+
 export const clinic = {
-  name: "알지 이비인후과",
-  station: "신매역",
+  name: null as string | null,
+  station: null as string | null,
   bookingUrl: null as string | null,
   address: null as string | null,
   phone: null as string | null,
@@ -59,8 +67,14 @@ export type Entry = { slug: string; title: string; date: string; body: string[];
 export const notices: Entry[] = [{ slug: "draft", title: "", date: "", body: [], published: false }];
 export const healthArticles: Entry[] = [{ slug: "draft", title: "", date: "", body: [], published: false }];
 
-export const faqs = [
+const clinicFaqs = [
   { question: "예약은 어떻게 하나요?", answer: "네이버 예약을 사용할 예정입니다. 예약 주소가 확인되면 이곳에서 바로 연결할 수 있습니다." },
   { question: "진료 시간은 어디서 확인할 수 있나요?", answer: "진료 시간과 휴진 일정은 확정 후 이용안내에 게시합니다." },
-  { question: "암과 두경부 종양은 같은 뜻인가요?", answer: "두경부 종양에는 양성과 악성 종양이 모두 포함될 수 있습니다. 이 홈페이지의 ‘암’ 안내는 머리·목 부위의 암과 종양에 관한 진료 분야를 찾기 쉽게 표시한 것입니다." },
+];
+const infoFaqs = [
+  { question: "이 사이트에서 진료나 예약을 할 수 있나요?", answer: "아니요. 귀·코·목 증상과 건강 정보를 쉽게 찾아보도록 돕는 사이트입니다. 증상이 계속되면 가까운 이비인후과에서 진료를 받아 보세요." },
+];
+export const faqs = [
+  ...(site.clinicOpen ? clinicFaqs : infoFaqs),
+  { question: "암과 두경부 종양은 같은 뜻인가요?", answer: "두경부 종양에는 양성과 악성 종양이 모두 포함될 수 있습니다. 이 사이트의 ‘암’ 안내는 머리·목 부위의 암과 종양에 관한 정보를 찾기 쉽게 표시한 것입니다." },
 ];

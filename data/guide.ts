@@ -13,7 +13,7 @@ export const guideTopics: Record<GuideTopic, {
   label: string;
   answer: string;
   region?: RegionId;
-  link: { href: string; label: string };
+  link?: { href: string; label: string };
   keywords: Keyword[];
 }> = {
   rhinitis: {
@@ -52,18 +52,16 @@ export const guideTopics: Record<GuideTopic, {
   },
   visit: {
     label: "진료시간·위치",
-    answer: "진료 시간과 정확한 위치는 확정되면 이용안내에 게시합니다. 신매역 인근에서 개원을 준비하고 있습니다.",
-    link: { href: "/visit", label: "이용안내 보기" },
+    answer: "이 사이트는 귀·코·목 건강 정보를 안내하는 곳이라 진료 시간이나 위치는 안내하지 않습니다. 증상이 계속되면 가까운 이비인후과에 문의해 보세요.",
     keywords: [
       { word: "진료시간" }, { word: "몇시" }, { word: "시간" }, { word: "휴진" }, { word: "주말" },
       { word: "토요일" }, { word: "일요일" }, { word: "공휴일" }, { word: "점심" }, { word: "위치" },
-      { word: "주소" }, { word: "주차" }, { word: "오시는길" }, { word: "신매" }, { word: "어디", weight: 0.5 },
+      { word: "주소" }, { word: "주차" }, { word: "오시는길" }, { word: "어디", weight: 0.5 },
     ],
   },
   booking: {
     label: "예약 안내",
-    answer: "예약 방법은 개원 전에 이용안내에서 알려드립니다.",
-    link: { href: "/visit", label: "이용안내 보기" },
+    answer: "이 사이트에서는 진료 예약을 받지 않습니다. 증상이 계속되면 가까운 이비인후과에 문의해 보세요.",
     keywords: [{ word: "예약" }, { word: "접수" }, { word: "대기" }],
   },
 };
@@ -75,7 +73,7 @@ export const emergencyWords = [
 ];
 export const urgentWords = ["갑자기안들", "갑자기들리지", "갑자기한쪽", "얼굴이마비", "얼굴마비", "입이돌아", "얼굴한쪽"];
 
-export const guideExamples = ["코막힘이 오래가요", "귀에서 소리가 나요", "목에 혹이 만져져요", "진료시간이 궁금해요"];
+export const guideExamples = ["코막힘이 오래가요", "귀에서 소리가 나요", "목에 혹이 만져져요", "목소리가 쉬었어요"];
 
 export type GuideResult =
   | { kind: "emergency" }

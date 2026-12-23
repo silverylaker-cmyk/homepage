@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { BodyExplorer } from "@/components/BodyExplorer";
-import { Logo } from "@/components/Logo";
 import { guideExamples, guideTopics, matchQuestion, type GuideResult, type RegionId } from "@/data/guide";
 
 const regionNames: Record<RegionId, string> = { ear: "귀", nose: "코", mouth: "입", throat: "목" };
@@ -29,7 +28,7 @@ export function HomeGuide() {
     <section className="hero shell">
       <div className="hero-inner">
         <div className="hero-copy">
-          <p className="eyebrow"><span className="tiny-star" aria-hidden="true">✳</span> 신매역 · 알지 이비인후과</p>
+          <p className="eyebrow"><span className="tiny-star" aria-hidden="true">✳</span> 귀코목 알지 · 귀·코·목 건강 정보</p>
           <h1>귀·코·목,<br /><em>무엇이 궁금하세요?</em></h1>
           <form className="ask-box" role="search" aria-label="궁금한 점 질문하기" onSubmit={onSubmit}>
             <label htmlFor="ask-input" className="sr-only">궁금한 증상이나 질문</label>
@@ -42,7 +41,7 @@ export function HomeGuide() {
           <p className="ask-note">일반 안내이며 진단이 아닙니다. 입력한 내용은 저장되지 않습니다. 숨쉬기 어렵거나 피가 멈추지 않으면 119에 연락하세요.</p>
           <div className="ask-answer" aria-live="polite">{asked && <GuideAnswer question={asked.question} result={asked.result} />}</div>
         </div>
-        <div className="hero-art" aria-hidden="true"><div className="hero-art-ring ring-one" /><div className="hero-art-ring ring-two" /><div className="hero-art-ring ring-three" /><Logo className="hero-logo" /><span className="art-caption">HEAR · BREATHE · SPEAK</span></div>
+        <div className="hero-art" aria-hidden="true"><div className="hero-art-ring ring-one" /><div className="hero-art-ring ring-two" /><div className="hero-art-ring ring-three" /><div className="hero-art-center">알<span>지</span></div><span className="art-caption">HEAR · BREATHE · SPEAK</span></div>
       </div>
       <div className="hero-bottom"><span>귀 / 코 / 목</span><span>만성·알레르기 비염　/　난청·이명　/　암</span><span>SCROLL TO EXPLORE ↓</span></div>
     </section>
@@ -73,7 +72,7 @@ function GuideAnswer({ question, result }: { question: string; result: GuideResu
     <h2>{topic.label}</h2>
     <p>{topic.answer}</p>
     <div className="answer-links">
-      <Link className="text-link" href={topic.link.href}>{topic.link.label} <span aria-hidden="true">↗</span></Link>
+      {topic.link && <Link className="text-link" href={topic.link.href}>{topic.link.label} <span aria-hidden="true">↗</span></Link>}
       {result.region && <a className="text-link" href="#explore">그림에서 {regionNames[result.region]} 보기 <span aria-hidden="true">↓</span></a>}
     </div>
   </div>;

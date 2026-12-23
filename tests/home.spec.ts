@@ -23,7 +23,7 @@ test("body explorer selects regions and opens the matching care page", async ({ 
   await expect(page).toHaveURL(/\/care\/rhinitis\/?$/);
 });
 
-test("mobile menu, FAQ, and fees controls work", async ({ page }) => {
+test("mobile menu and FAQ controls work", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const menu = page.locator(".menu-toggle");
@@ -35,9 +35,6 @@ test("mobile menu, FAQ, and fees controls work", async ({ page }) => {
   await page.goto("/faq");
   await page.getByText("암과 두경부 종양은 같은 뜻인가요?").click();
   await expect(page.getByText(/양성과 악성 종양이 모두 포함/)).toBeVisible();
-  await page.goto("/fees");
-  await page.getByRole("searchbox", { name: "항목명 또는 코드 검색" }).fill("없는 항목");
-  await expect(page.getByRole("status")).toHaveText("검색 결과 0건");
 });
 
 for (const width of [360, 390, 768, 1440]) {
@@ -60,7 +57,7 @@ test("care links remain available with JavaScript disabled", async ({ browser })
 test("main information pages render without overflow on mobile and desktop", async ({ page }) => {
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ["/about", "/care", "/care/head-neck-cancer", "/examinations", "/visit", "/faq", "/notices", "/health", "/fees", "/privacy"]) {
+    for (const path of ["/care", "/care/head-neck-cancer", "/examinations", "/faq", "/health", "/privacy"]) {
       await page.goto(path);
       await expect(page.locator("h1")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${path} at ${width}px`).toBeLessThanOrEqual(1);
@@ -89,4 +86,15 @@ test("question box answers with static matching and highlights the face region",
   await input.fill("혹시 주말에도 하나요");
   await input.press("Enter");
   await expect(page.locator(".ask-answer").getByRole("heading", { name: "진료시간·위치" })).toBeVisible();
+});
+
+test("clinic name, logo, and clinic-only pages stay hidden before opening", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle("귀코목 알지");
+  const body = await page.locator("body").innerText();
+  for (const word of ["알지 이비인후과", "신매", "RG ENT", "비급여", "병원소개", "이용안내"]) expect(body, word).not.toContain(word);
+  for (const path of ["/about/", "/visit/", "/fees/", "/notices/"]) {
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(404);
+  }
 });

@@ -1,6 +1,8 @@
-# 알지 이비인후과 홈페이지
+# 귀코목 알지
 
-신매역 인근 알지 이비인후과의 공개 전 홈페이지 시안입니다. Next.js App Router와 TypeScript로 만들었으며 정적 파일을 `out/`에 생성합니다. 머리·목 그림에서 귀·코·입·목을 고르면 관련 진료 안내를 볼 수 있습니다.
+귀·코·목 증상과 건강 정보를 쉽게 찾아보는 사이트의 공개 전 시안입니다. Next.js App Router와 TypeScript로 만들었으며 정적 파일을 `out/`에 생성합니다. 머리·목 그림에서 귀·코·입·목을 고르면 관련 안내를 볼 수 있습니다.
+
+개원 전에는 `data/site.ts`의 `site.clinicOpen`이 `false`라 병원소개·이용안내·비급여·소식과 예약·진료시간 문구가 보이지 않습니다. 개원 후 `true`로 바꾸고 `clinic` 정보를 채우면 돌아옵니다.
 
 미리보기: https://silverylaker-cmyk.github.io/homepage/
 
