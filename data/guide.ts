@@ -17,8 +17,8 @@ export const guideTopics: Record<GuideTopic, {
   keywords: Keyword[];
 }> = {
   rhinitis: {
-    label: "코 진료 안내",
-    answer: "코막힘·콧물·재채기가 반복되면 만성·알레르기 비염 진료에서 살펴봅니다. 증상이 언제, 얼마나 자주 생기는지 메모해 오시면 진료에 도움이 됩니다.",
+    label: "코 증상 안내",
+    answer: "코막힘·콧물·재채기가 반복된다면 만성·알레르기 비염 안내를 먼저 살펴보세요. 증상이 언제, 얼마나 자주 생기는지 메모해 두면 이비인후과 진료 때 도움이 됩니다.",
     region: "nose",
     link: { href: "/care/rhinitis", label: "만성·알레르기 비염 안내 보기" },
     keywords: [
@@ -28,8 +28,8 @@ export const guideTopics: Record<GuideTopic, {
     ],
   },
   "hearing-tinnitus": {
-    label: "귀 진료 안내",
-    answer: "듣기 어려움이나 귀울림은 난청·이명 진료에서 살펴봅니다. 갑자기 한쪽 귀가 잘 안 들리면 기다리지 말고 가능한 빨리 진료를 받으세요.",
+    label: "귀 증상 안내",
+    answer: "듣기 어렵거나 귀울림이 있다면 난청·이명 안내를 살펴보세요. 갑자기 한쪽 귀가 잘 안 들리면 기다리지 말고 가능한 빨리 진료를 받으세요.",
     region: "ear",
     link: { href: "/care/hearing-tinnitus", label: "난청·이명 안내 보기" },
     keywords: [
@@ -39,8 +39,8 @@ export const guideTopics: Record<GuideTopic, {
     ],
   },
   "head-neck-cancer": {
-    label: "머리·목 진료 안내",
-    answer: "목이나 턱 아래의 혹, 오래가는 쉰 목소리, 잘 낫지 않는 입안 상처는 머리·목 부위 진료에서 살펴봅니다. 몇 주 넘게 계속되면 진료를 받아 보세요.",
+    label: "머리·목 증상 안내",
+    answer: "목이나 턱 아래의 혹, 오래가는 쉰 목소리, 잘 낫지 않는 입안 상처가 있다면 머리·목의 암 안내를 살펴보세요. 몇 주 넘게 계속되면 이비인후과 진료를 받아 보세요.",
     region: "throat",
     link: { href: "/care/head-neck-cancer", label: "머리·목의 암 안내 보기" },
     keywords: [
@@ -51,7 +51,7 @@ export const guideTopics: Record<GuideTopic, {
     ],
   },
   visit: {
-    label: "진료시간·위치",
+    label: "시간·위치 문의",
     answer: "이 사이트는 귀·코·목 건강 정보를 안내하는 곳이라 진료 시간이나 위치는 안내하지 않습니다. 증상이 계속되면 가까운 이비인후과에 문의해 보세요.",
     keywords: [
       { word: "진료시간" }, { word: "몇시" }, { word: "시간" }, { word: "휴진" }, { word: "주말" },

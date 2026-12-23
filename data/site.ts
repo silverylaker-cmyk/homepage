@@ -20,29 +20,34 @@ export const clinic = {
 
 export type CareId = "rhinitis" | "hearing-tinnitus" | "head-neck-cancer";
 
+export type Tone = "green" | "sky" | "orange";
+
+// 분야별 색은 Apple 건강 앱의 '분류마다 고유 색' 방식을 참고해 사이트 3색(딥그린·하늘·주황)에 하나씩 맞췄습니다.
 export const cares: Record<CareId, {
   number: string;
   title: string;
   detailTitle: string;
+  area: string;
   subtitle: string;
   summary: string;
   path: string;
+  tone: Tone;
   keywords: string[];
 }> = {
   rhinitis: {
-    number: "01", title: "만성·알레르기 비염", detailTitle: "만성·알레르기 비염",
-    subtitle: "코 진료 안내", summary: "반복되는 코의 불편함을 이야기하고, 진료 안내를 살펴보세요.",
-    path: "/care/rhinitis", keywords: ["코막힘", "재채기", "콧물"],
+    number: "01", title: "만성·알레르기 비염", detailTitle: "만성·알레르기 비염", area: "코",
+    subtitle: "코막힘·콧물·재채기", summary: "코막힘·콧물·재채기가 반복될 때 알아 두면 좋은 내용을 모았습니다.",
+    path: "/care/rhinitis", tone: "green", keywords: ["코막힘", "재채기", "콧물"],
   },
   "hearing-tinnitus": {
-    number: "02", title: "난청·이명", detailTitle: "난청·이명",
-    subtitle: "귀 진료 안내", summary: "듣는 일의 변화를 느끼셨다면, 귀 진료 안내를 살펴보세요.",
-    path: "/care/hearing-tinnitus", keywords: ["듣기 어려움", "귀울림"],
+    number: "02", title: "난청·이명", detailTitle: "난청·이명", area: "귀",
+    subtitle: "듣기 어려움·귀울림", summary: "듣는 일에 변화가 느껴질 때 알아 두면 좋은 내용을 모았습니다.",
+    path: "/care/hearing-tinnitus", tone: "sky", keywords: ["듣기 어려움", "귀울림"],
   },
   "head-neck-cancer": {
-    number: "03", title: "암", detailTitle: "머리·목의 암",
-    subtitle: "두경부 종양 진료 안내", summary: "머리·목 부위의 암과 종양에 관한 진료 안내를 살펴보세요.",
-    path: "/care/head-neck-cancer", keywords: ["머리·목", "두경부 종양"],
+    number: "03", title: "암", detailTitle: "머리·목의 암", area: "머리·목",
+    subtitle: "혹·쉰 목소리·입안 상처", summary: "머리·목 부위의 암과 종양(두경부 종양)에 관한 내용을 모았습니다.",
+    path: "/care/head-neck-cancer", tone: "orange", keywords: ["머리·목", "두경부 종양"],
   },
 };
 
