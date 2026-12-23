@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { cares, type CareId } from "@/data/site";
 
-type RegionId = "ear" | "nose" | "mouth" | "throat";
+import type { RegionId } from "@/data/guide";
+
 const regions: { id: RegionId; label: string; title: string; care: CareId; x: number; y: number }[] = [
   { id: "ear", label: "귀", title: "귀 진료", care: "hearing-tinnitus", x: 24, y: 37 },
   { id: "nose", label: "코", title: "코 진료", care: "rhinitis", x: 56, y: 41 },
@@ -12,8 +13,11 @@ const regions: { id: RegionId; label: string; title: string; care: CareId; x: nu
   { id: "throat", label: "목", title: "목 부위 진료", care: "head-neck-cancer", x: 45, y: 75 },
 ];
 
-export function BodyExplorer() {
-  const [selected, setSelected] = useState<RegionId | null>(null);
+// selected·onSelect를 넘기면 첫 화면 질문 입력창과 선택 상태를 함께 씁니다.
+export function BodyExplorer({ selected: controlled, onSelect }: { selected?: RegionId | null; onSelect?: (region: RegionId | null) => void } = {}) {
+  const [own, setOwn] = useState<RegionId | null>(null);
+  const selected = controlled === undefined ? own : controlled;
+  const setSelected = (region: RegionId | null) => { if (controlled === undefined) setOwn(region); onSelect?.(region); };
   const current = regions.find(region => region.id === selected);
   return <div className="explorer-grid">
     <div className="explorer-art">

@@ -67,3 +67,26 @@ test("main information pages render without overflow on mobile and desktop", asy
     }
   }
 });
+
+test("question box answers with static matching and highlights the face region", async ({ page }) => {
+  await page.goto("/");
+  const input = page.getByRole("textbox", { name: "궁금한 증상이나 질문" });
+  const panel = page.locator("#region-panel");
+  await input.fill("귀에서 삐 소리가 계속 나요");
+  await input.press("Enter");
+  await expect(page.locator(".ask-answer").getByRole("heading", { name: "귀 진료 안내" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "귀 선택" })).toHaveAttribute("aria-pressed", "true");
+  await expect(panel.getByRole("heading", { name: "귀 진료" })).toBeVisible();
+  await page.getByRole("group", { name: "예시 질문" }).getByRole("button", { name: "코막힘이 오래가요" }).click();
+  await expect(page.locator(".ask-answer").getByRole("heading", { name: "코 진료 안내" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "코 선택" })).toHaveAttribute("aria-pressed", "true");
+  await input.fill("입안에 상처가 안 나아요");
+  await page.getByRole("button", { name: "질문 보내기" }).click();
+  await expect(page.getByRole("button", { name: "입 선택" })).toHaveAttribute("aria-pressed", "true");
+  await input.fill("숨이 안 쉬어져요");
+  await input.press("Enter");
+  await expect(page.locator(".ask-answer").getByRole("heading", { name: /119/ })).toBeVisible();
+  await input.fill("혹시 주말에도 하나요");
+  await input.press("Enter");
+  await expect(page.locator(".ask-answer").getByRole("heading", { name: "진료시간·위치" })).toBeVisible();
+});
