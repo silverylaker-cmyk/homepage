@@ -101,5 +101,7 @@ test("clinic name, logo, and clinic-only pages stay hidden before opening", asyn
   for (const path of ["/about/", "/visit/", "/fees/", "/notices/"]) {
     const response = await page.goto(path);
     expect(response?.status(), path).toBe(404);
+    await expect(page.getByRole("heading", { level: 1, name: "페이지를 찾을 수 없어요" })).toBeVisible();
+    expect(await page.title(), path).not.toMatch(/병원소개|이용안내|비급여|소식/);
   }
 });

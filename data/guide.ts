@@ -52,7 +52,7 @@ export const guideTopics: Record<GuideTopic, {
   },
   visit: {
     label: "시간·위치 문의",
-    answer: "이 사이트는 귀·코·목 건강 정보를 안내하는 곳이라 진료 시간이나 위치는 안내하지 않습니다. 증상이 계속되면 가까운 이비인후과에 문의해 보세요.",
+    answer: "이 사이트는 병원이 아니라 귀·코·목 건강 정보를 모아 둔 곳이어서, 진료 시간이나 위치는 안내하지 않습니다. 증상이 계속되면 가까운 이비인후과에 문의해 보세요.",
     keywords: [
       { word: "진료시간" }, { word: "몇시" }, { word: "시간" }, { word: "휴진" }, { word: "주말" },
       { word: "토요일" }, { word: "일요일" }, { word: "공휴일" }, { word: "점심" }, { word: "위치" },
@@ -60,8 +60,8 @@ export const guideTopics: Record<GuideTopic, {
     ],
   },
   booking: {
-    label: "예약 안내",
-    answer: "이 사이트에서는 진료 예약을 받지 않습니다. 증상이 계속되면 가까운 이비인후과에 문의해 보세요.",
+    label: "예약 문의",
+    answer: "이 사이트는 병원이 아니라 귀·코·목 건강 정보를 모아 둔 곳이어서 예약을 받지 않습니다. 증상이 계속되면 가까운 이비인후과에 문의해 보세요.",
     keywords: [{ word: "예약" }, { word: "접수" }, { word: "대기" }],
   },
 };

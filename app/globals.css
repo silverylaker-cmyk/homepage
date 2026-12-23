@@ -307,3 +307,4 @@ p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
 }
+.not-found-links { margin-top: 18px; display: flex; gap: 18px; justify-content: center; }
