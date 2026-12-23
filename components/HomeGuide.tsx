@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { BodyExplorer } from "@/components/BodyExplorer";
+import { Logo } from "@/components/Logo";
 import { guideExamples, guideTopics, matchQuestion, type GuideResult, type RegionId } from "@/data/guide";
 
 const regionNames: Record<RegionId, string> = { ear: "귀", nose: "코", mouth: "입", throat: "목" };
@@ -41,7 +42,7 @@ export function HomeGuide() {
           <p className="ask-note">일반 안내이며 진단이 아닙니다. 입력한 내용은 저장되지 않습니다. 숨쉬기 어렵거나 피가 멈추지 않으면 119에 연락하세요.</p>
           <div className="ask-answer" aria-live="polite">{asked && <GuideAnswer question={asked.question} result={asked.result} />}</div>
         </div>
-        <div className="hero-art" aria-hidden="true"><div className="hero-art-ring ring-one" /><div className="hero-art-ring ring-two" /><div className="hero-art-ring ring-three" /><div className="hero-art-center">알<span>지</span></div><span className="art-caption">HEAR · BREATHE · SPEAK</span></div>
+        <div className="hero-art" aria-hidden="true"><div className="hero-art-ring ring-one" /><div className="hero-art-ring ring-two" /><div className="hero-art-ring ring-three" /><Logo className="hero-logo" /><span className="art-caption">HEAR · BREATHE · SPEAK</span></div>
       </div>
       <div className="hero-bottom"><span>귀 / 코 / 목</span><span>만성·알레르기 비염　/　난청·이명　/　암</span><span>SCROLL TO EXPLORE ↓</span></div>
     </section>

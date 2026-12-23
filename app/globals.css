@@ -60,3 +60,36 @@ h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
 }
 @media(max-width:850px){.practical-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.site-header{height:64px}.practical-grid{display:grid;grid-template-columns:1fr;gap:12px}.practical-item,.practical-item:first-child,.practical-item:last-child{padding:26px 22px;border:1px solid var(--line)}.ask-box{border-radius:20px}.answer-card{padding:18px}.explorer-grid{border:1px solid var(--line);border-radius:var(--r-md)}body{padding-bottom:0}body:has(>.mobile-booking){padding-bottom:calc(49px + env(safe-area-inset-bottom))}}
+
+/* Brand palette v3 (2026-12-23): RGENT logo 41. Deep green #17463C and orange #E5552B from the logo, sky blue #7CC4E8 chosen as the third color. Orange text below 24px uses --accent-dark (#B83D18, 5.4:1 on cream); sky is for fills and lines only. */
+:root{--ink:#17463C;--ink-deep:#103329;--muted:#4b5c56;--line:#dbddd5;--accent:#E5552B;--accent-dark:#B83D18;--accent-soft:#fde7dd;--sky:#7CC4E8;--sky-soft:#e8f4fb;--sky-line:#b9def1}
+::selection{background:var(--sky-soft);color:var(--ink)}
+.eyebrow span:not(.tiny-star){color:#7d8a85}
+.wordmark{gap:12px}.brand-logo{height:36px;width:auto;display:block}
+.hero-art-ring{border-color:var(--ink)}.ring-one{border-color:rgba(23,70,60,.45)}.ring-two{border-color:var(--sky)}.ring-three{border-color:var(--sky-line)}
+.hero-art::before{background:var(--accent)}.hero-art::after{background:var(--sky);width:9px;height:9px}
+.hero-logo{width:30%;height:auto;position:relative;z-index:1}
+.ask-box:focus-within{box-shadow:var(--shadow-sm),0 0 0 4px rgba(229,85,43,.16)}
+.ask-box button:hover{background:var(--accent-dark)}
+.ask-examples button:hover{background:var(--sky-soft);border-color:var(--sky-line);color:var(--ink)}
+.answer-card.urgent{background:#fff6f2}.answer-card.urgent h2{color:var(--accent-dark)}
+.primary-link{background:var(--ink)}.primary-link:hover{background:var(--accent-dark)}
+.explorer-art{background:var(--sky-soft)}
+.region-choices{border-top-color:var(--sky-line)}.region-choices button{border-right-color:var(--sky-line)}
+.region-choices button:hover,.region-choices button.active{background:#d4ebf7}.region-choices button.active{color:var(--ink)}
+.result-symbol{background:var(--accent)}.result-symbol.muted{background:var(--sky-soft);color:var(--ink)}
+.explorer-disclaimer{color:var(--muted)}
+.philosophy-section{background:var(--ink);color:#fff}
+.philosophy-section .eyebrow{color:#cfe2db}.philosophy-section .eyebrow span:not(.tiny-star){color:var(--sky)}
+.philosophy-mark{color:var(--sky)}
+.philosophy-grid p:not(.eyebrow){color:#d6e4df}
+.philosophy-section .text-link:hover{color:#FF8A5F}
+.site-footer{background:var(--ink-deep)}
+.footer-top{border-bottom-color:rgba(255,255,255,.16)}
+.footer-eyebrow{color:var(--sky)}
+.footer-top-link{border-bottom-color:rgba(255,255,255,.5)}.footer-top-link:hover{color:#FF8A5F}
+.footer-brand{display:flex;align-items:center;gap:14px}.footer-logo{height:44px;width:auto;flex:none}
+.footer-bottom p,.footer-bottom nav a{color:#cddcd7}.footer-bottom small{color:#9fb3ac}
+.practical-icon{color:var(--accent-dark)}
+.notice-box{color:var(--muted)}
+@media(max-width:600px){.brand-logo{height:30px}.hero-logo{width:28%}}
