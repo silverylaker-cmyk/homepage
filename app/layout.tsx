@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="ko" data-scroll-behavior="smooth"><body><a href="#main" className="skip-link">본문으로 바로가기</a><Header /><main id="main">{children}</main><Footer />{clinic.bookingUrl ? <a className="mobile-booking" href={clinic.bookingUrl} target="_blank" rel="noopener noreferrer">네이버 예약 ↗</a> : <span className="mobile-booking disabled">네이버 예약 준비 중</span>}</body></html>;
+  return <html lang="ko" data-scroll-behavior="smooth"><body><a href="#main" className="skip-link">본문으로 바로가기</a><Header /><main id="main">{children}</main><Footer />{clinic.bookingUrl ? <a className="mobile-booking" href={clinic.bookingUrl} target="_blank" rel="noopener noreferrer">네이버 예약 ↗</a> : null}</body></html>;
 }

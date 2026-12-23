@@ -23,3 +23,40 @@
 .ask-note{font-size:12px;line-height:1.7;color:var(--muted);max-width:640px;margin:14px 0 0}
 .answer-card{max-width:640px;margin-top:24px;border-top:1px solid var(--ink);padding-top:20px}.answer-card h2{font-family:var(--serif);font-size:24px;font-weight:500;letter-spacing:-.04em;margin:0 0 10px}.answer-card p{font-size:15px;line-height:1.8;margin:0 0 8px}.answer-card .answer-question{font-size:13px;color:var(--muted);margin-bottom:10px}.answer-card.urgent{border-top-color:var(--accent)}.answer-card.urgent h2{color:var(--accent-dark)}.answer-links{display:flex;flex-wrap:wrap;gap:8px 32px;margin-top:8px}
 @media(max-width:600px){.ask-box{margin:26px 0 12px;padding-left:16px;border-radius:16px}.ask-box input{font-size:16px}.ask-examples button{font-size:12px;padding:7px 12px}.answer-card h2{font-size:21px}.answer-card p{font-size:14px}.answer-links{flex-direction:column;align-items:flex-start;gap:0}}
+
+/* Design refresh v2 (2026-12-23). References: anthropic.com tokens (cream #faf9f5, ink #141413, soft radii 8-24px, layered low-opacity shadow), One Medical (one deep brand color on a warm cream surface), Tia (pill CTAs, symptom chips, rounded cards). */
+:root{--paper:#faf9f5;--paper-deep:#f0eee6;--paper-light:#fffefb;--ink:#1f1e1b;--muted:#5f5c54;--line:#dedad0;--accent-soft:#f5e3c7;--r-sm:10px;--r-md:16px;--r-lg:24px;--shadow-sm:0 1px 2px rgba(20,20,19,.04),0 4px 12px rgba(20,20,19,.04),0 16px 32px rgba(20,20,19,.05);--ease:cubic-bezier(.2,.7,.2,1)}
+h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
+.section-pad{padding:clamp(84px,10vw,128px) 0}
+.site-header{position:sticky;top:0;height:72px;background:rgba(250,249,245,.86);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px)}
+.mobile-nav{top:100%;border-radius:0 0 var(--r-lg) var(--r-lg)}
+.brand-mark{background:var(--accent);color:var(--paper-light)}
+.desktop-nav a{position:relative}.desktop-nav a::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .25s var(--ease)}.desktop-nav a:hover::after,.desktop-nav a[aria-current=page]::after{transform:scaleX(1)}
+.hero h1{letter-spacing:-.05em;line-height:1.28}
+.section-heading h2,.philosophy-grid h2{letter-spacing:-.05em;line-height:1.32}
+.explorer-result h3,.practical-item h3,.home-faq h3,.footer-top h2{letter-spacing:-.04em}
+.primary-link{border-radius:999px;padding:16px 26px}
+.ask-box{background:#fff;border-color:var(--line);border-radius:var(--r-lg);padding:10px 10px 10px 22px;box-shadow:var(--shadow-sm);transition:border-color .2s,box-shadow .2s}
+.ask-box:focus-within{border-color:var(--accent);box-shadow:var(--shadow-sm),0 0 0 4px rgba(174,96,73,.14)}
+.ask-box button{border-radius:14px}
+.ask-examples button{background:var(--paper-light);transition:border-color .2s,color .2s,background .2s}.ask-examples button:hover{background:var(--accent-soft);border-color:var(--accent-soft)}
+.answer-card{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:22px 24px;box-shadow:var(--shadow-sm);animation:card-in .35s var(--ease) both}
+.answer-card.urgent{border-color:var(--accent);background:#fff8f3}
+@keyframes card-in{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+.explorer-grid{border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow-sm);background:var(--paper-light)}
+.explorer-art{background:var(--paper-deep)}
+.region-choices button:hover,.region-choices button.active{background:var(--accent-soft)}
+.philosophy-section{background:var(--paper-deep)}
+.practical-grid{border:0;gap:16px}
+.practical-item,.practical-item:first-child{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:34px 30px 36px;transition:box-shadow .25s,translate .25s var(--ease)}
+.practical-item:last-child{border-right:1px solid var(--line)}
+.practical-item:hover{box-shadow:var(--shadow-sm);translate:0 -2px}
+.faq-list summary{transition:color .2s}.faq-list summary:hover{color:var(--accent-dark)}
+@media(prefers-reduced-motion:no-preference){
+.hero-art-ring{animation:ring-drift 48s linear infinite}.ring-two{animation-duration:64s;animation-direction:reverse}.ring-three{animation-duration:36s}
+@keyframes ring-drift{from{rotate:0deg}to{rotate:360deg}}
+@supports(animation-timeline:view()){.section-heading,.care-row,.practical-item,.explorer-grid,.home-faq{animation:reveal linear both;animation-timeline:view();animation-range:entry 0% cover 22%}}
+@keyframes reveal{from{opacity:0;translate:0 24px}to{opacity:1;translate:0 0}}
+}
+@media(max-width:850px){.practical-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.site-header{height:64px}.practical-grid{display:grid;grid-template-columns:1fr;gap:12px}.practical-item,.practical-item:first-child,.practical-item:last-child{padding:26px 22px;border:1px solid var(--line)}.ask-box{border-radius:20px}.answer-card{padding:18px}.explorer-grid{border:1px solid var(--line);border-radius:var(--r-md)}body{padding-bottom:0}body:has(>.mobile-booking){padding-bottom:calc(49px + env(safe-area-inset-bottom))}}

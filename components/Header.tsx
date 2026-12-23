@@ -29,7 +29,7 @@ export function Header() {
     <div className="header-inner shell">
       <Link href="/" className="wordmark" onClick={close} aria-label="알지 이비인후과 홈"><span className="brand-mark" aria-hidden="true">알</span><span>알지 <small>이비인후과</small></span></Link>
       <nav className="desktop-nav" aria-label="주 메뉴">{nav.map(item => <Link key={item.href} href={item.href} aria-current={path === item.href ? "page" : undefined}>{item.label}</Link>)}</nav>
-      <div className="header-actions"><Link href="/fees" className="fee-link">비급여 안내 <span aria-hidden="true">↗</span></Link>{clinic.bookingUrl ? <a className="header-booking ready" href={clinic.bookingUrl} target="_blank" rel="noopener noreferrer">네이버 예약 ↗</a> : <span className="header-booking">네이버 예약 준비 중</span>}</div>
+      <div className="header-actions"><Link href="/fees" className="fee-link">비급여 안내 <span aria-hidden="true">↗</span></Link>{clinic.bookingUrl && <a className="header-booking ready" href={clinic.bookingUrl} target="_blank" rel="noopener noreferrer">네이버 예약 ↗</a>}</div>
       <button ref={menuButton} className="menu-toggle" type="button" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen(!open)}>{open ? "닫기" : "메뉴"}<span aria-hidden="true">{open ? "×" : "☰"}</span></button>
     </div>
     <nav id="mobile-menu" className={`mobile-nav ${open ? "open" : ""}`} aria-label="모바일 메뉴" aria-hidden={!open} inert={!open}>
