@@ -1,0 +1,62 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>시안 C · 에디토리얼 그래픽형 | 귀코목 알지</title><style>*{box-sizing:border-box;margin:0;padding:0}html{-webkit-text-size-adjust:100%}body{font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#15211e;word-break:keep-all;-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}button,input,textarea{font:inherit;color:inherit}.tag{position:fixed;right:12px;bottom:12px;z-index:9;background:#111;color:#fff;font-size:12px;padding:6px 10px;border-radius:6px;opacity:.85}.stage{position:relative}.stage svg{display:block;width:100%;height:auto}.mk{position:absolute;transform:translate(-50%,-50%);border:0;cursor:pointer}
+@font-face{font-family:"NSerif";font-weight:900;src:local("Noto Serif KR Black"),url(fonts/noto-serif-kr-korean-900-normal.woff2) format("woff2")}
+@font-face{font-family:"NSerif";font-weight:700;src:local("Noto Serif KR Bold"),url(fonts/noto-serif-kr-korean-700-normal.woff2) format("woff2")}
+.serif{font-family:NSerif,"Noto Serif KR",serif}
+.hero{background:#17463C;color:#fff;position:relative;overflow:hidden}.wrap{max-width:1240px;margin:0 auto;padding:0 40px}
+.top{display:flex;align-items:center;justify-content:space-between;height:80px;position:relative;z-index:2}
+.wm{font-size:24px;font-weight:900}.wm span{color:#E5552B}
+.top nav{display:flex;gap:30px;font-size:15px;font-weight:600;letter-spacing:.01em}.menu{display:none;color:#fff;background:none;border:0;font-weight:700}
+.hgrid{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:center;padding:40px 0 72px;position:relative;z-index:2}
+.eyebrow{font-size:14px;letter-spacing:.18em;font-weight:700;color:#7CC4E8}
+h1{margin-top:18px;font-size:88px;line-height:1.08;font-weight:900;letter-spacing:-.04em}h1 em{font-style:normal;color:#E5552B}
+.lead{margin-top:22px;font-size:19px;line-height:1.6;color:#cfe0da;max-width:520px}
+.ask{margin-top:32px;display:flex;align-items:center;background:#fff;border-radius:999px;padding:8px 8px 8px 26px;max-width:600px}
+.ask input{flex:1;border:0;outline:0;font-size:18px;color:#15211e;min-width:0}
+.ask button{width:56px;height:56px;border-radius:50%;border:0;background:#E5552B;color:#fff;font-size:24px;font-weight:800}
+.shapes{position:relative;aspect-ratio:1;max-width:480px;justify-self:end;width:100%}
+.s1{position:absolute;inset:6% 0 auto auto;width:72%;aspect-ratio:1;border-radius:50%;background:#E5552B}
+.s2{position:absolute;left:0;bottom:4%;width:52%;aspect-ratio:2/1;border-radius:999px 999px 0 0;background:#7CC4E8}
+.s3{position:absolute;left:8%;top:6%;width:26%;aspect-ratio:1;border-radius:0 0 0 100%;background:#fff}
+.s4{position:absolute;right:6%;bottom:0;width:22%;height:40%;background:#b9def1;border-radius:14px}
+.shapes b{position:absolute;font-family:NSerif,serif;font-weight:900;color:#17463C;font-size:64px}
+.ticker{background:#E5552B;color:#fff;white-space:nowrap;overflow:hidden;font-weight:800;font-size:20px;padding:14px 0;letter-spacing:.02em}
+.ticker span{margin:0 22px}
+.part{background:#b9def1;padding:72px 0}.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.pic{background:#e8f4fb;border-radius:50% 50% 24px 24px;padding:40px 40px 0;overflow:hidden}
+.mk{width:52px;height:52px;border-radius:50%;background:#E5552B;color:#fff;font-family:NSerif,serif;font-weight:900;font-size:22px;box-shadow:0 0 0 6px rgba(229,85,43,.25)}
+.mk.on{background:#fff;color:#17463C;box-shadow:0 0 0 6px rgba(255,255,255,.5)}
+.part h2{font-size:52px;line-height:1.12;font-weight:900;letter-spacing:-.03em;color:#17463C}
+.list{margin-top:30px;border-top:2px solid #17463C}
+.list a{display:grid;grid-template-columns:64px 1fr auto;align-items:baseline;padding:18px 0;border-bottom:1px solid rgba(23,70,60,.35);color:#17463C}
+.list .n{font-family:NSerif,serif;font-weight:900;font-size:26px}.list .t{font-size:30px;font-weight:900;font-family:NSerif,serif}.list .t small{font-family:Pretendard,sans-serif;font-size:16px;font-weight:600;margin-left:12px;color:#2f5d53}
+.list .ar{font-size:24px}.list a.on{background:#17463C;color:#fff;margin:0 -16px;padding:18px 16px;border-radius:10px}.list a.on .t small{color:#b9def1}
+@media(max-width:760px){.wrap{padding:0 20px}.top{height:62px}.top nav{display:none}.menu{display:block}.wm{font-size:20px}
+.hgrid{grid-template-columns:minmax(0,1fr);padding:18px 0 40px}.hgrid>div{min-width:0}.ask{width:100%}.ask input{width:100%}.shapes{order:-1;max-width:220px;justify-self:start}.shapes b{font-size:34px}
+h1{font-size:46px;margin-top:12px}.lead{font-size:16px}.ask{padding:6px 6px 6px 18px}.ask input{font-size:16px}.ask button{width:46px;height:46px}
+.ticker{font-size:16px;padding:10px 0}.part{padding:40px 0}.pgrid{grid-template-columns:1fr;gap:28px}.pic{padding:24px 24px 0}.part h2{font-size:34px}
+.list .t{font-size:24px}.list .t small{display:block;margin:4px 0 0}.list a{grid-template-columns:44px 1fr auto}.mk{width:40px;height:40px;font-size:17px}}
+</style></head><body><section class="hero"><div class="wrap">
+<header class="top"><a class="wm serif" href="#">귀코목 알지<span>.</span></a><nav><a href="#">증상·질환</a><a href="#">검사</a><a href="#">건강 정보</a><a href="#">자주 묻는 질문</a></nav><button class="menu">메뉴 ≡</button></header>
+<div class="hgrid"><div><p class="eyebrow">EAR · NOSE · THROAT</p>
+ <h1 class="serif">귀·코·목,<br><em>알면</em> 덜<br>불안합니다.</h1>
+ <p class="lead">궁금한 증상을 그대로 적어 보세요. 이해하기 쉬운 말로 정리해 드립니다.</p>
+ <form class="ask" onsubmit="return false"><input placeholder="예: 목소리가 2주째 쉬어 있어요" aria-label="질문 입력"><button aria-label="찾기">→</button></form></div>
+ <div class="shapes" aria-hidden="true"><div class="s1"></div><div class="s2"></div><div class="s3"></div><div class="s4"></div><b style="right:24%;top:30%;color:#fff">코</b><b style="left:13%;bottom:9%">귀</b><b style="right:9%;bottom:12%;font-size:40px">목</b></div>
+</div></div></section>
+<div class="ticker"><span>코막힘</span><span>✶</span><span>이명</span><span>✶</span><span>목소리 쉼</span><span>✶</span><span>어지럼</span><span>✶</span><span>코골이</span><span>✶</span><span>코막힘</span><span>✶</span><span>이명</span><span>✶</span><span>목소리 쉼</span><span>✶</span><span>어지럼</span><span>✶</span><span>코골이</span><span>✶</span><span>코막힘</span><span>✶</span><span>이명</span><span>✶</span><span>목소리 쉼</span><span>✶</span><span>어지럼</span><span>✶</span><span>코골이</span><span>✶</span></div>
+<section class="part"><div class="wrap pgrid"><div class="pic"><div class="stage"><svg viewBox="0 0 420 450" role="img" aria-label="귀, 코, 입, 목이 표시된 머리와 목 그림">
+  <path d="M15 449c27-65 83-87 139-93l27-50 89-7 20 60c64 7 101 36 116 90" fill="#0f3a31" stroke="#17463C" stroke-width="2"/>
+  <path d="M128 146C117 81 157 35 222 31c66-3 104 39 104 104 0 28-5 56-19 91-10 28-18 49-43 71l1 22c-12 13-50 19-79 4l-6-30c-27-30-38-64-43-96-19-12-26-31-9-51Z" fill="#17463C" stroke="#17463C" stroke-width="2"/>
+  <path d="M128 150c-8-56 21-113 88-119 44-4 83 18 99 56-30-23-62-20-91-9-30 11-56 17-75 15-3 21-8 42-21 57Z" fill="#0b2a23"/>
+  <path d="M128 146c-17-14-29 0-26 27 2 24 16 42 32 41l13-17" fill="#1f5a4d" stroke="#17463C" stroke-width="2"/>
+  <path d="M125 165c-12-8-14 9-7 21m8-8c13-7 8 18 1 24" fill="none" stroke="#7fb3a6" stroke-width="1.8"/>
+  <path d="M191 156c15-10 34-9 47-2m35-2c12-6 25-5 37 1" fill="none" stroke="#7fb3a6" stroke-width="2" stroke-linecap="round"/>
+  <path d="M197 169c8 6 19 7 29 0m54-2c9 5 18 4 24-1" fill="none" stroke="#7fb3a6" stroke-width="2" stroke-linecap="round"/>
+  <path d="M252 171c-4 22-13 34-12 47 6 5 17 7 26 2" fill="none" stroke="#7fb3a6" stroke-width="2" stroke-linecap="round"/>
+  <path d="M224 248c11-6 27-9 38-5 9 3 17 5 24 3m-56 10c19 5 38 4 55-1" fill="none" stroke="#7fb3a6" stroke-width="2" stroke-linecap="round"/>
+  <path d="M185 322c22 24 67 25 83 0m-106 32c15 26 58 47 86 49m38-45c-12 18-25 29-37 45" fill="none" stroke="#7fb3a6" stroke-width="1.5"/>
+</svg>
+ <button class="mk " style="left:24%;top:37%">1</button><button class="mk on" style="left:56%;top:41%">2</button><button class="mk " style="left:63%;top:56%">3</button><button class="mk " style="left:45%;top:75%">4</button></div></div>
+ <div><h2 class="serif">어디부터<br>살펴볼까요?</h2>
+ <div class="list"><a href="#" class=""><span class="n">01</span><span class="t">귀<small>듣기와 균형</small></span><span class="ar">↗</span></a><a href="#" class="on"><span class="n">02</span><span class="t">코<small>숨과 냄새</small></span><span class="ar">↗</span></a><a href="#" class=""><span class="n">03</span><span class="t">입<small>삼킴과 맛</small></span><span class="ar">↗</span></a><a href="#" class=""><span class="n">04</span><span class="t">목<small>소리와 숨길</small></span><span class="ar">↗</span></a></div></div>
+</div></section><div class="tag">시안 C · 에디토리얼 그래픽형</div></body></html>

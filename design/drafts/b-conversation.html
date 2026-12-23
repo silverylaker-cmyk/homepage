@@ -1,0 +1,52 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>시안 B · 대화형 | 귀코목 알지</title><style>*{box-sizing:border-box;margin:0;padding:0}html{-webkit-text-size-adjust:100%}body{font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#15211e;word-break:keep-all;-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}button,input,textarea{font:inherit;color:inherit}.tag{position:fixed;right:12px;bottom:12px;z-index:9;background:#111;color:#fff;font-size:12px;padding:6px 10px;border-radius:6px;opacity:.85}.stage{position:relative}.stage svg{display:block;width:100%;height:auto}.mk{position:absolute;transform:translate(-50%,-50%);border:0;cursor:pointer}
+body{background:#fff}.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+.top{display:flex;align-items:center;justify-content:space-between;height:72px}.wm{font-size:21px;font-weight:800;letter-spacing:-.02em;color:#17463C}.wm b{color:#E5552B}
+.top nav{display:flex;gap:26px;font-size:15px;color:#4e5968;font-weight:500}.menu{display:none;background:#f2f4f6;border:0;border-radius:10px;padding:8px 14px;font-size:14px;font-weight:600}
+.hero{text-align:center;padding:64px 0 36px}.pill{display:inline-flex;gap:8px;align-items:center;background:#e8f4fb;color:#1d5a7a;font-size:14px;font-weight:600;padding:7px 14px;border-radius:999px}
+.pill i{width:8px;height:8px;border-radius:50%;background:#7CC4E8}
+h1{margin-top:22px;font-size:64px;line-height:1.15;font-weight:800;letter-spacing:-.045em;color:#191f28}
+.lead{margin-top:16px;font-size:20px;color:#4e5968}
+.composer{margin:36px auto 0;max-width:760px;text-align:left;background:#fff;border:1px solid #e5e8eb;border-radius:28px;box-shadow:0 18px 48px rgba(23,70,60,.10);padding:22px 22px 14px}
+.composer textarea{width:100%;border:0;outline:0;resize:none;font-size:20px;line-height:1.5;height:64px;color:#191f28}
+.composer textarea::placeholder{color:#8b95a1}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:10px}.crow small{color:#8b95a1;font-size:13px}
+.send{width:48px;height:48px;border-radius:50%;background:#17463C;color:#fff;border:0;font-size:22px;font-weight:700}
+.ex{margin-top:18px;display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
+.ex a{background:#f2f4f6;border-radius:18px 18px 18px 4px;padding:11px 16px;font-size:16px;color:#333d4b}
+.body{margin-top:56px;background:#e8f4fb;border-radius:40px;padding:48px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.body h2{font-size:34px;font-weight:800;letter-spacing:-.03em;color:#191f28;line-height:1.25}.body .sub{margin-top:8px;color:#4e5968;font-size:17px}
+.circle{background:#fff;border-radius:50%;aspect-ratio:1;padding:9%;max-width:440px;margin:0 auto;box-shadow:0 10px 30px rgba(29,90,122,.10)}
+.mk{background:#fff;color:#191f28;border-radius:999px;padding:8px 14px;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.14)}
+.mk.on{background:#E5552B;color:#fff}
+.chat{display:flex;flex-direction:column;gap:12px;margin-top:26px}
+.me{align-self:flex-end;background:#17463C;color:#fff;border-radius:20px 20px 4px 20px;padding:12px 18px;font-size:17px;font-weight:600}
+.bot{align-self:flex-start;background:#fff;border-radius:20px 20px 20px 4px;padding:18px 20px;font-size:16px;line-height:1.6;color:#333d4b;max-width:92%}
+.bot b{color:#191f28}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chips a{border:1.5px solid #b9def1;color:#1d5a7a;border-radius:999px;padding:7px 13px;font-size:15px;font-weight:600}
+.note{margin:28px 0 60px;text-align:center;color:#8b95a1;font-size:14px}
+@media(max-width:760px){.wrap{padding:0 18px}.top{height:60px}.top nav{display:none}.menu{display:block}.hero{padding:34px 0 20px}
+h1{font-size:38px}.lead{font-size:17px}.composer{border-radius:22px;padding:16px 16px 10px;margin-top:26px}.composer textarea{font-size:17px;height:76px}
+.ex{justify-content:flex-start}.ex a{font-size:15px}.body{grid-template-columns:1fr;padding:26px 18px;border-radius:28px;margin-top:36px;gap:20px}.body h2{font-size:26px}}
+</style></head><body><div class="wrap">
+<header class="top"><a class="wm" href="#">귀코목 <b>알지</b></a><nav><a href="#">증상·질환</a><a href="#">검사</a><a href="#">건강 정보</a><a href="#">자주 묻는 질문</a></nav><button class="menu">메뉴</button></header>
+<section class="hero"><span class="pill"><i></i>귀·코·목 건강 정보</span>
+ <h1>어디가<br>불편하세요?</h1><p class="lead">편하게 적어 주세요. 관련 정보를 찾아 드릴게요.</p>
+ <div class="composer"><textarea placeholder="예: 아침마다 코가 막히고 재채기가 나요" aria-label="질문 입력"></textarea>
+  <div class="crow"><small>입력한 내용은 저장하지 않아요</small><button class="send" aria-label="보내기">↑</button></div></div>
+ <div class="ex"><a href="#">귀에서 삐- 소리가 나요</a><a href="#">목에 뭐가 걸린 느낌이에요</a><a href="#">콧물이 목 뒤로 넘어가요</a></div>
+</section>
+<section class="body"><div><div class="circle"><div class="stage"><svg viewBox="0 0 420 450" role="img" aria-label="귀, 코, 입, 목이 표시된 머리와 목 그림">
+  <path d="M15 449c27-65 83-87 139-93l27-50 89-7 20 60c64 7 101 36 116 90" fill="#b9def1" stroke="#2e3a37" stroke-width="2"/>
+  <path d="M128 146C117 81 157 35 222 31c66-3 104 39 104 104 0 28-5 56-19 91-10 28-18 49-43 71l1 22c-12 13-50 19-79 4l-6-30c-27-30-38-64-43-96-19-12-26-31-9-51Z" fill="#fdf6ee" stroke="#2e3a37" stroke-width="2"/>
+  <path d="M128 150c-8-56 21-113 88-119 44-4 83 18 99 56-30-23-62-20-91-9-30 11-56 17-75 15-3 21-8 42-21 57Z" fill="#2e3a37"/>
+  <path d="M128 146c-17-14-29 0-26 27 2 24 16 42 32 41l13-17" fill="#fbeee2" stroke="#2e3a37" stroke-width="2"/>
+  <path d="M125 165c-12-8-14 9-7 21m8-8c13-7 8 18 1 24" fill="none" stroke="#8a7f70" stroke-width="1.8"/>
+  <path d="M191 156c15-10 34-9 47-2m35-2c12-6 25-5 37 1" fill="none" stroke="#8a7f70" stroke-width="2" stroke-linecap="round"/>
+  <path d="M197 169c8 6 19 7 29 0m54-2c9 5 18 4 24-1" fill="none" stroke="#8a7f70" stroke-width="2" stroke-linecap="round"/>
+  <path d="M252 171c-4 22-13 34-12 47 6 5 17 7 26 2" fill="none" stroke="#8a7f70" stroke-width="2" stroke-linecap="round"/>
+  <path d="M224 248c11-6 27-9 38-5 9 3 17 5 24 3m-56 10c19 5 38 4 55-1" fill="none" stroke="#8a7f70" stroke-width="2" stroke-linecap="round"/>
+  <path d="M185 322c22 24 67 25 83 0m-106 32c15 26 58 47 86 49m38-45c-12 18-25 29-37 45" fill="none" stroke="#8a7f70" stroke-width="1.5"/>
+</svg>
+ <button class="mk " style="left:24%;top:37%">귀</button><button class="mk on" style="left:56%;top:41%">코</button><button class="mk " style="left:63%;top:56%">입</button><button class="mk " style="left:45%;top:75%">목</button></div></div></div>
+ <div><h2>말로 설명하기 어렵다면<br>부위를 눌러 보세요</h2><p class="sub">고른 부위에 맞춰 대화하듯 안내해요.</p>
+  <div class="chat"><div class="me">코가 불편해요</div><div class="bot"><b>코는 숨길, 냄새, 목소리 울림을 맡아요.</b><br>가장 많이 찾는 주제부터 보여 드릴게요.<div class="chips"><a href="#">알레르기 비염</a><a href="#">만성 비염</a><a href="#">코막힘</a><a href="#">후각 저하</a></div></div></div></div>
+</section><p class="note">이 사이트의 정보는 진료를 대신하지 않습니다.</p></div><div class="tag">시안 B · 대화형</div></body></html>
