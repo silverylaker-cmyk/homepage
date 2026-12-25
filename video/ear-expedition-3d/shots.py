@@ -869,7 +869,8 @@ def set_cochlea():
             tail = 0 if front is None or a > front else .35 * math.exp(-(front - a) * 2.2)
             s = .07 * math.sin(t * 2 + ph0) + .55 * env * math.sin((a - front) * 26 if front is not None else 0) + .25 * tail * math.sin(t * 13 + a * 18)
             e.rotation_quaternion = Quaternion(V((math.cos(a), math.sin(a), 0)), -s)
-            e.location.z = .04 + .3 * (f / 3) ** 2 + .32 * env
+            e.location.z = .04 + .3 * (f / 3) ** 2
+            e.delta_scale = (1, 1, 1 + .22 * env)            # stretch with the wave, roots stay planted
             g = clamp(env + tail)
             hue = cols[int((a * 9 + f) * 1.0) % 4]
             o.color = (mix(.25 + .5 * hue[0], hue[0], g), mix(.25 + .5 * hue[1], hue[1], g), mix(.25 + .5 * hue[2], hue[2], g), .45 + 5 * g)
@@ -909,10 +910,10 @@ def set_cochlea():
         front = mix(-.35, 1.5, seg(t, .5, 2.9)) if t > .5 else -.6
         update(t, front)
         a = .30
-        lift = .95 * math.exp(-((front - a) / .15) ** 2) if t > .5 else 0
+        lift = .34 * math.exp(-((front - a) / .15) ** 2) if t > .5 else 0
         beat = abs(math.sin(t * 6.7)) if t > 1.9 else 0
         s = math.sin(t * 6.7)
-        b.place(at(a, .1, .05 + lift + .20 * beat), (math.sin(a) + .28, -math.cos(a), 0), (.12 * s * (t > 1.9), 0, 1), squash=1 + .07 * (beat - .5) * (t > 1.9))
+        b.place(at(a, .1, -.02 + lift + .13 * beat), (math.sin(a) + .28, -math.cos(a), 0), (.12 * s * (t > 1.9), 0, 1), squash=1 + .07 * (beat - .5) * (t > 1.9))
         if lift > .1:
             b.pose((-.8, -.1, 1), (.8, -.1, 1), (-.4, -.2, -1), (.4, -.2, -1))
             b.look(pitch=-10)
