@@ -15,7 +15,7 @@
 pip install bpy numpy scipy scikit-image pillow fonttools      # Python 3.13, ffmpeg 필요
 
 python render.py giant,ear,canal,drum,bones,cochlea,night out --preview 3 --res 640x360 --samples 6   # 룩뎁
-python render.py giant,ear,canal,drum,bones,cochlea,night frames --samples 8                          # 최종 (4코어 CPU 약 2시간)
+python render.py giant,ear,canal,drum,bones,cochlea,night frames --samples 8                          # 최종 (4코어 CPU 약 3시간)
 python post.py frames ear_expedition_3d.mp4
 ```
 

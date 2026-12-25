@@ -142,7 +142,7 @@ def label(img, s, p, t):
 # ------------------------------------------------------------------ grade
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 VIG = (1 - .30 * np.clip(np.hypot((xx - W / 2) / (W * .62), (yy - H / 2) / (H * .72)), 0, 1.3) ** 2.6)[..., None]
-GRAIN = [rng.normal(0, 1.7, (H, W, 1)).astype(np.float32) for _ in range(6)]
+GRAIN = [rng.normal(0, 1.1, (H, W, 1)).astype(np.float32) for _ in range(6)]
 
 
 def grade(im, i):
@@ -461,7 +461,7 @@ def audio(total, path):
 def main():
     tmp, wav = OUT + ".video.mp4", OUT + ".wav"
     p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                          "-r", "24", "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p", tmp], stdin=subprocess.PIPE)
+                          "-r", "24", "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-pix_fmt", "yuv420p", tmp], stdin=subprocess.PIPE)
     n = 0
     for im in compose():
         p.stdin.write(im.tobytes())
