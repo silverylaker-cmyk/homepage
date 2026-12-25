@@ -12,6 +12,19 @@ SKIN = dict(color=(.80, .47, .32), rough=.46, sss=1.0, radius=(1, .30, .15), sss
             bump=.45, bump_scale=4, bump_dist=.05)
 FLESH = dict(color=(.62, .20, .17), rough=.45, sss=1.0, radius=(1, .22, .14), sss_scale=.3, var=(.48, .11, .11), var_scale=1.2,
              bump=.5, bump_scale=4, bump_dist=.06, coat=.15)
+BEAT = .5         # 120 BPM: one beat = 6 frames at 12 fps, so every action can land on the music
+
+
+def step(t, per=1):
+    """Walk / climb phase whose foot contacts fall exactly on the beat (per = steps per beat)."""
+    return 2 * math.pi * t * per + math.pi / 2
+
+
+def pulse(t, w=.12):
+    """1 on every beat, decaying."""
+    return math.exp(-(t % BEAT) / w)
+
+
 BEAR = [None]     # the puppet of the current set (reset to neutral before every frame)
 MARKS = {}        # name -> world point, projected to the frame for labels
 
@@ -25,7 +38,8 @@ def ear_mesh(material, step=.07, base=True):
     s = SDF((-5.5, -3.2, -7), (5.5, 2.6, 7), step)
     if base:
         s.add(s.ell((0, 14.2, -1), (17, 14, 7)), .01)
-        ball("headbase", (16.97, 13.97, 6.97), material, (0, 14.2, -1), n=128)
+        ball("headbase", (16.97, 13.97, 6.97), material, (0, 14.2, -1), n=128,
+             cut=lambda x, y, z: y < 0 and math.hypot(x * 16.97 + 1.1, z * 6.97 - .2) < 1.9)      # leave the canal open
     s.add(s.ell((.2, .1, 0), (1.9, 1.5, 3.5)), .6)
     s.add(s.ell((.65, -.85, .5), (2.75, .55, 4.2)), .5)
     s.add(s.ell((-.35, -1.05, -4.0), (1.15, .55, 1.2)), .5)
@@ -37,7 +51,31 @@ def ear_mesh(material, step=.07, base=True):
     s.add(s.ell((-2.15, -1.05, -1.1), (.6, .5, .9)), .3)
     s.add(s.ell((.1, -1.3, -2.75), (.75, .45, .45)), .3)
     s.sub(s.curve(np.linspace((-1.05, -1.2, -.8), (-1.2, 6, -.8), 60), np.linspace(.92, .78, 60)), .25)
-    return s.mesh("ear", material)
+    ob = s.mesh("ear", material)
+    n = len(ob.data.vertices)
+    co = np.empty(n * 3)
+    ob.data.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    sm = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+    rad = np.hypot(co[:, 0] + 1.1, co[:, 2] + .8)
+    dark = sm((co[:, 1] + .95) / .75) * sm((1.25 - rad) / .25)
+    ob.data.attributes.new("dark", "FLOAT", "POINT").data.foreach_set("value", dark.astype(np.float32))
+    return ob
+
+
+def darken(m):
+    """Blend a material to black where the point attribute 'dark' is 1 (ear canal, nostrils, throat)."""
+    nt = m.node_tree
+    p = next(x for x in nt.nodes if x.type == "BSDF_PRINCIPLED")
+    out = next(x for x in nt.nodes if x.type == "OUTPUT_MATERIAL")
+    at, mx, bk = nt.nodes.new("ShaderNodeAttribute"), nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeBsdfDiffuse")
+    at.attribute_name = "dark"
+    bk.inputs[0].default_value = (.002, .001, .001, 1)
+    nt.links.new(at.outputs["Fac"], mx.inputs[0])
+    nt.links.new(p.outputs[0], mx.inputs[1])
+    nt.links.new(bk.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs["Surface"])
+    return m
 
 
 def helix_at(z=None, i=None):
@@ -63,7 +101,7 @@ def set_giant():
     light("SUN", (0, 0, 0), 3.4, (1, .58, .32), .05, (.75, 1, -.38))
     light("AREA", (30, -45, 40), 26000, (.50, .58, 1), 30, (0, 0, 0))
     skin = mat("skin", **{**SKIN, "sss_scale": 1.6, "var_scale": .12, "bump_scale": 1.6})
-    ear_mesh(skin, .10, base=False)
+    ear_mesh(darken(skin.copy()), .10, base=False)
     s = SDF((-23, -2, -24), (24, 27, 26), .32)
     s.add(s.ell((3, 12, 8), (16, 12.2, 14)), 1)
     s.add(s.ell((-6, 12, -5), (10, 9.5, 12.5)), 4)
@@ -156,39 +194,75 @@ def set_giant():
 
     def title(t):
         x, y = -4.0, -34
-        b.place(ground(x, y), (-.15, -1, 0), scale=1.0, squash=1 + .03 * math.sin(t * 9))
-        b.wave(t)
+        b.place(ground(x, y), (-.15, -1, 0), scale=1.0, squash=1 + .05 * pulse(t))
+        b.wave(t * 4 * math.pi / 9)
         b.blink(t)
         z = ground(x, y)[2]
-        d = mix(4.1, 3.5, ease(seg(t, 0, 3.5)))
+        d = mix(4.1, 3.5, ease(seg(t, 0, 4)))
         camera((x + .9, y - d, z + .38), (x + .55, y, z + 1.10), 30, 3.2, focus=(x, y, z + .8))
 
     def wide(t):
-        x = mix(-6.0, -11.5, seg(t, 0, 3.2))
+        x = mix(-6.0, -11.5, seg(t, 0, 3))
         y = -44.5
         b.place(ground(x, y), (-1, -.12, 0), scale=2.1)
-        b.walk(t * 9)
+        b.walk(step(t))
         b.blink(t)
-        k = ease(seg(t, 0, 3.2))
+        k = ease(seg(t, 0, 3))
         camera((mix(-13, -11, k), mix(-61, -57, k), mix(-12.0, -11.0, k)), (mix(-3, -3, k), 2, mix(-1.8, -2.4, k)), 27, 5, focus=(x, y, -13))
 
     def reveal(t):
-        y = mix(-22, -18, ease(seg(t, 0, 1.4)))
+        y = mix(-22, -18, ease(seg(t, 0, 1.0)))
         x = 1.2
         gz = ground(x, y)
         b.place(gz, (-.12, 1, 0))
-        if t < 1.4:
-            b.walk(t * 9)
+        if t < 1.0:
+            b.walk(step(t))
         else:
-            k = overshoot(seg(t, 1.4, 1.8))
+            k = overshoot(seg(t, 1.0, 1.3))
             b.pose((-.45 - .3 * k, 0, -1 + .9 * k), (.45 + .3 * k, 0, -1 + .9 * k))
             b.look(pitch=-26 * k)
-            b.lean(bob=.10 * math.sin(math.pi * seg(t, 1.4, 1.75)))
-        k = ease(seg(t, 0, 2.8))
+            b.lean(bob=.10 * math.sin(math.pi * seg(t, 1.0, 1.5)))
+        k = ease(seg(t, 0, 3))
         camera((x + 1.2, -24.6 + k * 1.6, gz[2] + .55), (x - .6, y + 5, gz[2] + mix(1.2, 3.1, k)), 22, 4, focus=(x, y, gz[2] + .6))
         MARKS["bang"] = V(gz) + V((0, 0, 1.55))
 
-    return {"s0_title": (3.5, title), "s1_wide": (3.2, wide), "s1_reveal": (2.8, reveal)}
+    gap = ball("mouthgap", (1.5, 1.5, .62), mat("gapm", (.004, .001, .001), 1, spec=0), (-14.7, 11.4, -8.0))
+    trail = [ball("trail", .30, glow(f"tr{i % 5}", [(1, .25, .2), (1, .65, .1), (.4, 1, .3), (.2, .6, 1), (.8, .35, 1)][i % 5], 2.2), n=12) for i in range(40)]
+    for o in trail + [gap]:
+        o.hide_render = True
+    ARC = spline([(-17, 9, -8), (-21, 0, -2), (-18, -8, 6), (-9, -9, 11), (-2, -4, 9), (0, -1.6, 5.2)], 200)
+
+    def launch(t):
+        """The big "aah!" shoots the bear out of the mouth and back up to the ear."""
+        gap.hide_render = False
+        gap.scale = (1, 1, 1 + .9 * ease(seg(t, 0, .4)) - .8 * ease(seg(t, 1.4, 2.0)))
+        k = clamp(seg(t, .3, 2.5)) ** .85
+        i = int(k * 198)
+        p, d = V(ARC[i]), V(ARC[i + 1] - ARC[i]).normalized()
+        land = t >= 2.5
+        if land:
+            b.place(V(ARC[199]) + V((0, -.1, .25 + .5 * math.sin(math.pi * seg(t, 2.5, 3)))), (-.4, -1, 0), scale=2.9)
+            b.pose((-.7, 0, 1), (.7, 0, 1))
+        else:
+            a = t * 2 * math.pi * 1.0
+            side = d.cross(V((0, 0, 1))).normalized()
+            fwd = side * math.sin(a) + side.cross(d) * math.cos(a)
+            b.place(p, fwd, d, squash=1.12, scale=2.9)
+            b.pose((-.5, -.2, 1), (.5, -.2, 1), (-.25, .2, -1), (.25, -.2, -1))
+        b.blink(.5, happy=True)
+        for j, o in enumerate(trail):
+            q = i - 6 - j * 4.5
+            o.hide_render = q < 0 or t < .3
+            if q >= 0:
+                o.location = V(ARC[int(q)]) + V((0, 0, .5 * math.sin(j * 1.7 + t * 6)))
+                z = max(.1, 1 - j / 40 - max(0, t - 2.4))
+                o.scale = (z, z, z)
+        q = ease(seg(t, .2, 2.6))
+        camera((mix(-27, -12, q), mix(-33, -31, q), mix(-3, 5, q)), (mix(-11, -4.5, q), 0, mix(-2.5, 4.2, q)), 24, 8, focus=p)
+        MARKS["bang"] = V((-21.5, 8, -9.5))
+        MARKS["ear"] = V((1.5, -2, 9.5))
+
+    return {"s0_title": (4, title), "s1_wide": (3, wide), "s1_reveal": (3, reveal), "s7_launch": (3, launch)}
 
 
 def set_ear(night=False):
@@ -202,34 +276,34 @@ def set_ear(night=False):
         light("SUN", (0, 0, 0), 3.2, (1, .72, .48), .06, (-.75, .75, -.55))
         light("AREA", (-9, -10, -4), 500, (.55, .62, 1), 6, (0, 0, 0))
         light("AREA", (7, 6, 7), 1500, (1, .45, .25), 4, (2, -1, 2))        # back light through the rim: SSS glow
-    ear = ear_mesh(mat("skin", **SKIN), .06)
+    ear = ear_mesh(darken(mat("skin", **SKIN)), .06)
     fuzz(ear, 26000)
     p, nm = ell_points((17, 14, 7), 60000, 9, lambda u: (u[:, 2] > .55 + .10 * np.sin(u[:, 0] * 5)) | (u[:, 0] > .46))
     p = p + np.array([0, 14.2, -1])
     m = ~((p[:, 0] > -9) & (p[:, 0] < 4.5) & (p[:, 2] < 4.4))              # keep the ear itself clear
     p, nm = p[m], nm[m]
     strands("bighair", p, nm * .45 + np.array([.8, -.05, -.15]), 3.6, .05, fur_mat("bh", (.10, .04, .02), (.30, .13, .055)), droop=.35, frizz=.12, k=6)
-    ball("deep", (1.1, .5, 1.1), mat("deep", (.10, .015, .012), .8), (-1.15, 2.2, -.8))
+    ball("deep", (1.1, .5, 1.1), mat("deep", (.002, .001, .001), 1, spec=0), (-1.15, 2.2, -.8))
     fill(70 if night else 45)
     b = BEAR[0] = Bear(lamp=0)
     rope = mat("rope", (.75, .62, .42), .9)
 
     def climb(t):
-        z = mix(-1.6, 2.3, t / 3.5) + .10 * math.sin(t * 7)
+        z = mix(-1.6, 2.3, (int(t * 2) + ease(seg(t * 2 % 1, 0, .6))) / 8)
         p, tg, n = helix_at(z)
         b.place(p + n * .62 - V((0, .12, 0)), -n + V((0, .25, 0)), tg)
-        b.climb(t * 7)
+        b.climb(step(t))
         b.blink(t)
         c = p + tg * .5
-        k = t / 3.5
+        k = t / 4
         camera((p.x + mix(2.8, 3.4, k), -4.7, mix(-2.4, .9, k) + .05 * wob(t)), c + V((-.25, 0, mix(.1, .35, k))), 32, 2.4, focus=p + tg * .6 + n * .3)
 
     def summit(t):
         i = 148
         p, tg, n = helix_at(i=i)
-        k = overshoot(seg(t, .15, .55))
-        jump = .28 * math.sin(math.pi * seg(t, .15, .6)) + .16 * math.sin(math.pi * seg(t, .75, 1.1))
-        b.place(p + V((0, 0, .46 + jump)), (-.45, -1, 0), squash=1 - .12 * math.sin(math.pi * seg(t, 0, .2)))
+        k = overshoot(seg(t, .0, .4))
+        jump = .34 * abs(math.sin(math.pi * t * 2)) * (t < 1.5)
+        b.place(p + V((0, 0, .46 + jump)), (-.45, -1, 0), squash=1 - .10 * pulse(t, .08) * (t > .4))
         b.pose((-.5 - .2 * k, -.1, -1 + 2.1 * k), (.5 + .2 * k, -.1, -1 + 2.1 * k))
         b.look(pitch=-10 * k, roll=5 * math.sin(t * 8))
         b.blink(t, happy=t > .5)
@@ -246,19 +320,19 @@ def set_ear(night=False):
     def rappel(t):
         rope_ob.hide_render = tie.hide_render = False
         H = V((-1.12, -1.3, -.95))
-        if t < 1.7:
-            k = ease(seg(t, 0, 1.7))
-            pos = V((mix(A.x, -1.12, k), A.y - .45 - .35 * abs(math.sin(t * 5.5)), mix(A.z - 1.2, H.z - .45, k)))
+        if t < 2.0:                                                      # feet touch the wall on every beat
+            k = (int(t * 2) + ease(t * 2 % 1)) / 4
+            pos = V((mix(A.x, -1.12, k), A.y - .45 - .40 * abs(math.sin(t * 2 * math.pi)), mix(A.z - 1.2, H.z - .45, k)))
             fwd = V((.0, 1, 0))
-        elif t < 2.25:                                                   # wind-up swing outwards
-            k = ease(seg(t, 1.7, 2.25))
+        elif t < 2.5:                                                   # wind-up swing outwards
+            k = ease(seg(t, 2.0, 2.5))
             pos = V((-1.12, mix(A.y - .45, A.y - 2.0, k), mix(H.z - .45, H.z - .05, k)))
             fwd = V((0, 1, 0))
         else:
-            k = seg(t, 2.25, 2.8)
+            k = seg(t, 2.5, 3.1)
             pos = V((-1.12, mix(A.y - 2.0, 4.0, k * k * .4 + k * .6), mix(H.z - .05, H.z - .45, ease(min(1, k * 1.6)))))
             fwd = V((0, 1, 0))
-        air = t > 2.25
+        air = t > 2.5
         tilt = V((0, .5, 1)) if air else V((0, -.25, 1))
         b.place(pos, fwd, tilt, squash=1.12 if air else 1)
         if air:
@@ -274,8 +348,8 @@ def set_ear(night=False):
         rope_ob.rotation_mode = "QUATERNION"
         rope_ob.rotation_quaternion = V((0, 0, -1)).rotation_difference(d.normalized())
         rope_ob.scale = (1, 1, d.length + .0)
-        k = ease(seg(t, 0, 3.4))
-        camera((mix(1.6, .1, k), mix(-13.5, -8.0, k), mix(1.6, -.2, k)), (mix(.3, -.8, k), -1, mix(.7, -.7, k)), 32, 2.8, focus=pos + V((0, 0, .5)) if t < 2.4 else (-1.1, -1.4, -.8))
+        k = ease(seg(t, 0, 3.6))
+        camera((mix(1.6, -.6, k), mix(-13.5, -6.2, k), mix(1.6, -.5, k)), (mix(.3, -1.0, k), -1, mix(.7, -.7, k)), 32, 2.8, focus=pos + V((0, 0, .5)) if t < 2.6 else (-1.1, -1.4, -.8))
         MARKS["bang"] = V((.9, -1.5, .9))
 
     moon = None
@@ -284,20 +358,20 @@ def set_ear(night=False):
 
     def ending(t):
         p, tg, n = helix_at(i=150)
-        hop = .22 * abs(math.sin(t * 5)) * (1 if t < 2.6 else 0)
-        b.place(p + V((.1, 0, .46 + hop)), (.05, -1, 0), squash=1 + .06 * math.sin(t * 10) * (t < 2.6))
-        b.wave(t)
+        hop = .24 * abs(math.sin(t * 2 * math.pi)) * (1 if t < 4 else 0)
+        b.place(p + V((.1, 0, .46 + hop)), (.05, -1, 0), squash=1 - .08 * pulse(t, .08) * (t < 4))
+        b.wave(t * 4 * math.pi / 9)
         b.blink(t, happy=t > 2.2)
-        k = ease(seg(t, 0, 4.5))
+        k = ease(seg(t, 0, 6))
         camera((mix(-.2, -.8, k), mix(-5.6, -7.6, k), mix(5.1, 4.9, k)), (mix(-.1, -.5, k), 0, mix(6.35, 6.45, k)), 34, 2.8, focus=p + V((0, 0, .9)))
 
     if night:
-        return {"s7_end": (4.5, ending)}
-    return {"s2_climb": (3.5, climb), "s2_summit": (2.0, summit), "s2_rappel": (3.4, rappel)}
+        return {"s7_end": (6, ending)}
+    return {"s2_climb": (4, climb), "s2_summit": (2, summit), "s2_rappel": (4, rappel)}
 
 
 # =============================================================== canal
-def tunnel(y0, y1, rad, material, seed=0, amp=.16, bend=.25, floor=-1.2, step=.09):
+def tunnel(y0, y1, rad, material, seed=0, amp=.16, bend=.25, floor=-1.2, step=.09, xlim=1.4):
     ys = np.arange(y0, y1, step)
     a = np.linspace(0, 2 * np.pi, 121)[:-1]
     Y, A = np.meshgrid(ys, a, indexing="ij")
@@ -317,7 +391,7 @@ def tunnel(y0, y1, rad, material, seed=0, amp=.16, bend=.25, floor=-1.2, step=.0
 
     def fz(x, y):
         """Floor height straight below the tunnel axis."""
-        hit = bvh.ray_cast(V((clamp(x, -1.4, 1.4), clamp(y, y0 + .1, y1 - .2), 0)), V((0, 0, -1)))[0]
+        hit = bvh.ray_cast(V((clamp(x, -xlim, xlim), clamp(y, y0 + .1, y1 - .2), 0)), V((0, 0, -1)))[0]
         return hit.z if hit else floor
     return ob, fz
 
@@ -347,6 +421,7 @@ def set_canal():
     strands("hairs", p, n, np.where(p[:, 2] < -.8, .28, .75), .016, mat("hair", (.07, .03, .015), .45), droop=.35, frizz=.25, k=6)
     fill(38)
     light("AREA", (0, -3.6, .8), 130, (1, .50, .28), 2.6, (0, 3, -.4))
+    ball("outside", (3.5, .1, 3.5), glow("outside", (1, .60, .42), .9), (0, -4.6, 0))      # daylight at the entrance
     wax = mat("wax", (.82, .33, .035), .3, sss=1, radius=(1, .30, .05), sss_scale=.10, coat=.5, var=(.55, .17, .012), var_scale=2.2,
               bump=.35, bump_scale=7, bump_dist=.03)
     meshes = lumps(wax)
@@ -403,13 +478,13 @@ def set_canal():
 
     def walk(t):
         rest()
-        y = mix(1.2, 5.4, t / 3.4)
+        y = mix(1.2, 5.4, t / 3)
         x = cut_y(y)
         b.place((x, y, fz(x, y)), (.06 * math.cos(y), 1, 0))
-        b.walk(t * 9)
+        b.walk(step(t))
         b.look(pitch=-2 + 4 * math.sin(t * 2), yaw=22 * math.sin(t * 2.6))
         b.blink(t)
-        cy = y + mix(3.3, 2.4, t / 3.4)
+        cy = y + mix(3.3, 2.4, t / 3)
         camera((x + .55 + .04 * wob(t), cy, -.62), (x, y, -.46), 28, 2.0, focus=(x, y - .2, -.4))
         MARKS["bang"] = V((x - .75, y, .15))
 
@@ -444,7 +519,7 @@ def set_canal():
 
     def burst(t):
         rest()
-        T0 = .9
+        T0 = 1.0
         for c in chunks:
             if c["hole"]:
                 if c["layer"] < 3 and t < T0:
@@ -453,17 +528,17 @@ def set_canal():
                     fly(c, t - T0 + .02, False)
                 elif t > .25:
                     c["o"].location = c["home"] + V((rng.uniform(-.02, .02), .05 * ((t * 12) % 2), rng.uniform(-.02, .02)))
-        y = mix(12.0, 15.0, ease(seg(t, T0 - .05, 2.1)))
+        y = mix(12.0, 15.0, ease(seg(t, T0 - .05, 2.0)))
         x = cut_y(y)
         z = fz(x, y) + .25 * math.sin(math.pi * seg(t, T0, 1.5))
         b.show_pick(t < 1.6)
         b.place((x, y, z), (.12, 1, 0), squash=1 + .1 * math.sin(math.pi * seg(t, T0, 1.4)) - .14 * math.sin(math.pi * seg(t, 1.5, 1.8)))
         if t < 1.5:
             b.pose((-.2, -1, .4), (.4, -.7, .4), (-.2, -.7, -1), (.2, .5, -1))
-        elif t < 2.1:
-            b.walk(t * 9)
+        elif t < 2.0:
+            b.walk(step(t))
         else:
-            k = overshoot(seg(t, 2.1, 2.45))
+            k = overshoot(seg(t, 2.0, 2.35))
             b.pose((-.35, -.1, -1 + 2.2 * k), (.8, -.2, -.6), (-.12, 0, -1), (.12, 0, -1))
             b.look(pitch=-8 * k)
         b.blink(t, happy=t > 2.2)
@@ -472,7 +547,7 @@ def set_canal():
 
     # rim light on the far side of the plug
     light("AREA", (.9, 16.6, 1.2), 14, (1, .55, .35), .8, (0, 14, -.5))
-    return {"s3_walk": (3.4, walk), "s3_dig": (4.0, dig), "s3_burst": (3.2, burst)}
+    return {"s3_walk": (3, walk), "s3_dig": (4, dig), "s3_burst": (3, burst)}
 
 
 # =============================================================== eardrum
@@ -484,7 +559,7 @@ def set_drum():
     _, fz = tunnel(-6, 10.6, 2.15, flesh, 9, amp=.09, bend=0, floor=-1.4)
     R, D0 = 2.75, 10.0
     FZ = fz(0, 9.7)
-    dw, dh = .46, 1.32                                       # half width, height of the door
+    dw, dh = .48, 1.30                                       # half width, height of the door
 
     g = np.arange(-R, R + .01, .05)
     X, Z = np.meshgrid(g, g, indexing="ij")
@@ -496,8 +571,7 @@ def set_drum():
     C = np.stack([X, Z], -1).reshape(-1, 2)[fs].mean(1)
     fs = fs[np.hypot(C[:, 0], C[:, 1]) < R]
     C = np.stack([X, Z], -1).reshape(-1, 2)[fs].mean(1)
-    top = FZ + dh - dw
-    inside = (abs(C[:, 0]) < dw) & (C[:, 1] < top) | (np.hypot(C[:, 0], C[:, 1] - top) < dw)
+    inside = (abs(C[:, 0]) < dw) & (C[:, 1] < FZ + dh)
     m = mat("drum", (.80, .66, .62), .22, coat=.7, var=(.70, .42, .42), var_scale=1.6, bump=.25, bump_scale=3, bump_dist=.04)
     nt = m.node_tree
     out = next(x for x in nt.nodes if x.type == "OUTPUT_MATERIAL")
@@ -520,14 +594,12 @@ def set_drum():
     wood = mat("wood", (.34, .15, .055), .55, var=(.20, .08, .03), var_scale=5, bump=.4, bump_scale=14, bump_dist=.01)
     woodl = mat("woodf", (.46, .25, .10), .5, var=(.33, .16, .06), var_scale=6)
     brass = mat("brass", (.85, .55, .18), .2, metal=1)
-    arch = [(-dw, 0)] + [(dw * -math.cos(a), top - FZ + dw * math.sin(a)) for a in np.linspace(0, math.pi, 24)] + [(dw, 0)]
-    fr = [(x, 0, z) for x, z in arch]
-    tube("frame", spline(fr[:2], 8).tolist()[:-1] + fr[1:-1] + spline(fr[-2:], 8).tolist()[1:], .075, woodl, door, n=10)
+    for x, z, w, h in [(-dw, dh / 2, .15, dh + .15), (dw, dh / 2, .15, dh + .15), (0, dh, 2 * dw - .15, .15)]:
+        rbox("frame", (w, .20, h), woodl, (x, 0, z), door, .025)
     leaf = empty("leaf", (-dw, .02, 0), door)
     for k in range(5):                                       # planks
         x0 = -dw + k * 2 * dw / 5
-        xm = x0 + dw / 5
-        ht = top - FZ + math.sqrt(max(dw * dw - xm * xm, 0)) - .02
+        ht = dh - .05
         rbox("plank", (2 * dw / 5 - .012, .07, ht), wood, (x0 + dw / 5 + dw, 0, ht / 2), leaf, .012)
     for z in (.28, .92):
         rbox("bar", (2 * dw * .92, .03, .07), brass, (dw, -.045, z), leaf, .01)
@@ -536,7 +608,7 @@ def set_drum():
     inner = glow("inner", (1, .66, .34), 0.0)
     mesh("innerp", [(-2, 11.6, -2.5), (2, 11.6, -2.5), (2, 11.6, .4), (-2, 11.6, .4)], [(0, 1, 2, 3)], inner)
     flood = light("AREA", (0, 11.4, FZ + .8), 0, (1, .70, .40), 1.0, (0, 6, FZ + .3))
-    rbox("path", (1.1, 2.6, .08), mat("path", (.45, .16, .14), .5), (0, dy + 1.2, FZ - .045))
+    slab = rbox("path", (1.1, 2.6, .08), mat("path", (.45, .16, .14), .5), (0, dy + 1.2, FZ - .045))
     b = BEAR[0] = Bear(lamp=60)
     NEAR = dy - .62
 
@@ -555,6 +627,7 @@ def set_drum():
     def set_door(size, ang):
         on = size > 0
         whole.hide_render, holed.hide_render = on, not on
+        slab.hide_render = not on
         for o in list(door.children) + list(leaf.children):
             if o.type != "EMPTY":
                 o.hide_render = not on
@@ -564,52 +637,123 @@ def set_drum():
         inner.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 1.6 * k
         flood.data.energy = 45 * k
 
+    # the outline the bear draws: four glowing strokes, one per beat
+    pen_y = lambda z: float(D0 + .50 * math.exp(-((z * z + .1) / 1.21)) - .16 * z) - .10
+    Q = [(-dw, .03), (-dw, dh), (dw, dh), (dw, .03), (-dw, .03)]
+    ink = glow("ink", (1, .78, .25), 7)
+    line = []
+    for (x0, z0), (x1, z1) in zip(Q, Q[1:]):
+        for i in range(12):
+            q0, q1 = i / 12, (i + 1) / 12
+            pts = [(mix(x0, x1, q), pen_y(FZ + mix(z0, z1, q)), FZ + mix(z0, z1, q)) for q in np.linspace(q0, q1, 4)]
+            line.append(tube("ink", pts, .035, ink, n=8))
+    tip = ball("tip", .075, glow("tip", (1, .9, .55), 14), n=16)
+    tipl = light("POINT", (0, 9, 0), 0, (1, .75, .35), .1)
+    sparks = [ball("spk", rngd, ink, n=8) for rngd in np.random.default_rng(3).uniform(.015, .04, 44)]
+    sdir = np.random.default_rng(4).normal(size=(44, 3)) * (1.2, .5, 1.1) + (0, -1.2, .7)
+
+    def ink_state(u, burst=None):
+        """u: strokes completed (0..4); burst: seconds since the outline turned into the door."""
+        for i, o in enumerate(line):
+            o.hide_render = burst is not None or u * 12 < i + .5
+        tip.hide_render = not 0 < u < 4
+        tipl.data.energy = 5 if 0 < u < 4 else 0
+        for i, o in enumerate(sparks):
+            o.hide_render = burst is None or burst > 1.0
+            if burst is not None:
+                x0, z0 = [(-dw, (i % 11) / 10 * dh), (dw, (i % 11) / 10 * dh), ((i % 11) / 5 * dw - dw, dh), ((i % 11) / 5 * dw - dw, dh)][i % 4]
+                d = sdir[i] * burst
+                o.location = (x0 + d[0], dy - .1 + d[1], FZ + z0 + d[2] - 1.6 * burst ** 2)
+                k = max(.01, 1 - burst)
+                o.scale = (k, k, k)
+
+    def pen(u):
+        u = clamp(u, 0, 3.999)
+        i, f = int(u), u % 1
+        x, z = mix(Q[i][0], Q[i + 1][0], f), FZ + mix(Q[i][1], Q[i + 1][1], f)
+        return V((x, pen_y(z), z))
+
     def knock(t):
-        y = mix(6.6, NEAR, seg(t, 0, 1.6))
+        ink_state(0)
+        y = mix(6.6, NEAR, seg(t, 0, 1.5))
         b.place((0, y, fz(0, y)), (0, 1, 0))
-        hits = [2.02, 2.52]
-        if t < 1.6:
-            b.walk(t * 9)
+        hits = [2.0, 2.5]
+        if t < 1.5:
+            b.walk(step(t))
         else:
             k = max(math.exp(-((t - h) / .10) ** 2) for h in hits)
             b.pose((-.45, -.1, -1), (.15, -.5 - .9 * k, .75 - .5 * k))
             b.look(pitch=-6)
-            if t > 3.1:
-                q = overshoot(seg(t, 3.1, 3.45))
-                b.pose((-.6, -.2, -1 + 1.0 * q), (.6, -.2, -1 + 1.0 * q))
-                b.lean(bob=.14 * math.sin(math.pi * seg(t, 3.1, 3.5)), pitch=-8 * q)
+            if t > 3.0:                                      # no door... an idea!
+                q = overshoot(seg(t, 3.0, 3.3))
+                b.pose((-.45, -.1, -1), (.5, -.2, -1 + 2.2 * q))
+                b.look(pitch=-8 * q, yaw=30 * q)
+                b.lean(bob=.12 * math.sin(math.pi * seg(t, 3.0, 3.5)))
         ripple(t, hits)
-        set_door(overshoot(seg(t, 3.0, 3.45)) if t > 3.0 else 0, 0)
+        set_door(0, 0)
         k = ease(seg(t, 0, 3))
         camera((mix(1.1, .95, k), mix(2.9, 5.6, k), mix(-.55, -.45, k)), (mix(0, .0, k), 10, mix(.0, -.32, k)), 25, 2.8, focus=(0, y + .1, -.6))
         MARKS["bang"] = V((-.95, 9.6, .75))
 
+    def draw(t):
+        ripple(9, [])
+        u = min(4, sum(ease(seg(t, .5 + .5 * i, .92 + .5 * i)) for i in range(4)))    # a stroke per beat
+        T1 = 3.0
+        ink_state(u, t - T1 if t >= T1 else None)
+        set_door(mix(1.28, 1, overshoot(seg(t, T1, T1 + .35))) if t >= T1 else 0, 0)
+        p = pen(u)
+        tip.location, tipl.location = p, p + V((0, -.25, 0))
+        gz = fz(0, 9.0)
+        if t < 2.6:
+            h = p.z - gz                                     # reach: bend down low, hop up high
+            d = V((.35, -1, clamp((h - .55) * 1.6, -1.3, 1.1))).normalized()
+            paw = V((.175, 0, .50)) + d * .27
+            hop = max(0, h - paw.z)
+            x = p.x - paw.x
+            y = p.y - (-paw.y) - .03
+            crouch = clamp((.45 - h) / .45)
+            b.place((x, y, gz + hop - .10 * crouch), (0, 1, 0), squash=1 - .12 * crouch)
+            swing_ = math.sin(t * 2 * math.pi)
+            b.pose((-.8, .1, -.4 + .3 * swing_), d, (-.12, .5 * min(1, hop * 3), -1), (.12, -.2 * min(1, hop * 3), -1))
+            b.look(pitch=clamp(-(h - .6) * 40, -28, 22), yaw=-8)
+        else:                                                # step back and cheer when the door pops out
+            k = ease(seg(t, 2.6, 2.95))
+            x, y = mix(-.95, -1.0, k), mix(p.y - .30, NEAR - .35, k)
+            q = overshoot(seg(t, T1, T1 + .3))
+            b.place((x, y, fz(x, y) + .22 * abs(math.sin(2 * math.pi * t)) * (t > T1)), (.35 - .1 * q, 1 - 1.5 * q, 0))
+            b.pose((-.6, -.2, -1 + 2 * q), (.6, -.2, -1 + 2 * q))
+            b.blink(.5, happy=t > T1 + .1)
+        k = ease(seg(t, 0, 4))
+        camera((mix(1.75, 1.35, k), mix(6.75, 6.2, k), FZ + mix(1.0, .95, k)), (mix(.0, -.12, k), 9.9, FZ + .70), 29, 3.2, focus=(0, 9.7, FZ + .7))
+        MARKS["bang"] = V((-1.0, 9.6, FZ + 1.75))
+
     def enter(t):
         ripple(9, [])
-        k = ease(seg(t, .35, 1.25))
-        shut = ease(seg(t, 3.25, 3.8))
+        ink_state(0)
+        k = ease(seg(t, .5, 1.0))
+        shut = seg(t, 3.0, 3.5) ** 2
         set_door(1, 100 * k * (1 - shut))
         if t < 1.5:
-            y = NEAR - .25 * ease(seg(t, .3, .8))
+            y = NEAR - .30 * ease(seg(t, .4, .9))
             b.place((0, y, fz(0, y)), (.0, 1, 0))
             b.pose((-.45, -.1, -1), (.2, -1, -.1 + .3 * k))
             b.look(yaw=0)
-        elif t < 2.1:                                        # glance back at us
-            y = NEAR - .25
-            q = math.sin(math.pi * seg(t, 1.5, 2.1)) ** .5
+        elif t < 2.0:                                        # glance back at us
+            y = NEAR - .30
+            q = math.sin(math.pi * seg(t, 1.5, 2.0)) ** .5
             b.place((0, y, fz(0, y)), (.75 * q, 1 - .5 * q, 0))
             b.pose((-.45, -.1, -1), (.7, -.2, -1 + 1.9 * q))
             b.look(yaw=58 * q, pitch=-4)
         else:
-            y = mix(NEAR - .25, NEAR + 2.5, seg(t, 2.1, 3.6))
+            y = mix(NEAR - .30, NEAR + 2.9, seg(t, 2.0, 3.4))
             b.place((0, y, FZ if y > 9.3 else fz(0, y)), (0, 1, 0), scale=1)
-            b.walk(t * 9)
+            b.walk(step(t, 2))
         b.blink(t)
         q = ease(seg(t, 0, 4))
         camera((mix(1.55, 1.1, q), mix(6.7, 6.2, q), FZ + mix(.85, .75, q)), (.02, 9.8, FZ + .72), 32, 2.4, focus=(0, 9.3, FZ + .6))
         MARKS["bang"] = V((-1.0, 9.6, FZ + 1.7))
 
-    return {"s4_knock": (4.0, knock), "s4_enter": (4.0, enter)}
+    return {"s4_knock": (4, knock), "s4_draw": (4, draw), "s4_enter": (4, enter)}
 
 
 # =============================================================== ossicles
@@ -687,19 +831,18 @@ def set_bones():
         return p + V(side) * off, t
 
     def malleus(t):
-        u = mix(.05, .72, t / 3.6) + .012 * math.sin(t * 14)
+        u = mix(.05, .72, (int(t * 2) + ease(seg(t * 2 % 1, 0, .6))) / 8)
         p, tg = on(HAND, u, (.25, -1, 0), .66)
         b.place(p, (-.25, 1, 0), tg)
-        b.climb(t * 7)
+        b.climb(step(t))
         b.look(pitch=-20, yaw=20 * math.sin(t * 2))
-        k = ease(t / 3.6)
+        k = ease(t / 4)
         camera((mix(-.9, .8, k), mix(-4.8, -5.9, k), mix(-4.0, -1.4, k)), (p.x + .55, p.y, p.z + mix(.8, .9, k)), 27, 2.6, focus=p + V((0, 0, .5)))
-        MARKS["L1"] = V((-3.45, -.35, .3)) if t < 1.9 else V((-3.0, -.6, 2.6))
+        MARKS["L1"] = V((-3.45, -.35, .3)) if t < 2 else V((-3.0, -.6, 2.6))
 
     def incus(t):
         # walk across the malleus head, hop onto the incus
-        k = seg(t, 0, 2.6)
-        x = mix(-2.9, .1, k)
+        x = mix(-2.9, -1.95, seg(t, 0, 1.0)) if t < 1 else mix(-1.95, -.95, seg(t, 1.0, 1.5)) if t < 1.5 else mix(-.95, .1, seg(t, 1.5, 2.9))
         zm = 3.0 + 1.12 * math.sqrt(max(0, 1 - ((x + 2.4) / 1.02) ** 2))
         zi = 2.95 + .95 * math.sqrt(max(0, 1 - ((x + .45) / 1.08) ** 2))
         hop = seg(x, -1.95, -.95)
@@ -708,53 +851,40 @@ def set_bones():
         if 0 < hop < 1:
             b.pose((-1, -.2, .7), (1, -.2, .7), (-.1, -.7, -.8), (.1, .6, -.8))
         else:
-            b.walk(t * 9)
+            b.walk(step(t))
         b.blink(t)
-        q = ease(t / 2.8)
+        q = ease(t / 3)
         camera((mix(-4.2, -1.2, q), mix(-7.6, -9.2, q), mix(5.0, 4.6, q)), (mix(-1.6, 1.0, q), 0, mix(3.9, 2.2, q)), 27, 4, focus=(x, 0, z + .5))
         MARKS["L1"] = V((-2.7, -.8, 2.9))
         MARKS["L2"] = V((-.4, -.8, 2.8))
 
     def stapes(t):
-        if t < 1.5:                                          # slide down the long process
-            k = ease(seg(t, 0, 1.45))
+        if t < 1.0:                                          # slide down the long process
+            k = ease(seg(t, 0, 1.0))
             p, tg = on(LONG, mix(.22, .72, k), (.35, -1, 0), .72)
             b.place(p, (-.3, 1, 0), -tg)
-            b.climb(t * 9)
-        elif t < 1.95:                                       # hop
-            k = seg(t, 1.5, 1.95)
+            b.climb(step(t, 2))
+        elif t < 1.5:                                        # hop, landing on the beat
+            k = seg(t, 1.0, 1.5)
             a, _ = on(LONG, .72, (.35, -1, 0), .72)
-            e = V((2.75, 0, -.98))
+            e = V((2.9, 0, -.84))
             p = a.lerp(e, k) + V((0, 0, .55 * math.sin(math.pi * k)))
             b.place(p, (1, -.2, 0), squash=1.1)
             b.pose((-1, 0, .8), (1, 0, .8), (-.1, -.5, -1), (.1, .4, -1))
         else:                                                # tightrope across the upper crus
-            u = mix(.30, .82, seg(t, 1.95, 3.7))
-            q, tg = on(UP, u, (0, 0, 1), .19)
-            p = q
-            w = math.sin(t * 6)
-            b.place(p, (1, -.12, 0), (0, .10 * w, 1))
-            b.walk(t * 8, .55)
+            p, tg = on(UP, mix(.32, .80, seg(t, 1.5, 3.0)), (0, 0, 1), .19)
+            w = math.sin(2 * math.pi * t)
+            b.place(p, (1, -.12, 0), (0, .10 * w, 1), squash=1 - .12 * pulse(t, .08) * (t < 1.75))
+            b.walk(step(t), .55)
             b.limb(b.arms[0], (-1, 0, .25 * w))
             b.limb(b.arms[1], (1, 0, -.25 * w))
-            if t > 3.7:                                      # dive through the glowing oval window
-                k = seg(t, 3.7, 4.4)
-                e = V((4.98, -.05, -1.95))
-                p = q.lerp(e, k ** 1.3) + V((-.55 * math.sin(math.pi * k), -1.15 * math.sin(math.pi * k), .75 * math.sin(math.pi * min(1, k * 1.25))))
-                b.place(p, (1, -.12, -1.2 * k), (1.5 * k, 0, 1 - .8 * k), squash=1 + .25 * k, scale=mix(1, .22, k ** 2))
-                b.pose((-.25, -.5, 1), (.25, -.5, 1), (-.15, .3, -1), (.15, .5, -1))
-        g = 1 + 5 * ease(seg(t, 3.4, 4.5))
-        win.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 2 * g
-        blue.data.energy = 40 * g
-        k = ease(seg(t, .2, 4.4))
+        k = ease(seg(t, .1, 3.0))
         camera((mix(1.4, 3.1, k), mix(-9.4, -7.4, k), mix(-.2, -.2, k)), (mix(1.6, 5.0, k), 0, mix(-.9, -1.15, k)), 27, 3.2, focus=p + V((0, 0, .5)))
         MARKS["L2"] = V((.35, -.4, .3))
         MARKS["L3"] = V((3.6, -.2, -3.0))
-        MARKS["L4"] = V((8.3, -1.2, -3.6))
-        MARKS["bang"] = V((3.2, -.8, .9))
         MARKS["L4b"] = V((6.9, -1.0, .3))
 
-    return {"s5_malleus": (3.6, malleus), "s5_incus": (2.8, incus), "s5_stapes": (4.6, stapes)}
+    return {"s5_malleus": (4, malleus), "s5_incus": (3, incus), "s5_stapes": (3, stapes)}
 
 
 # =============================================================== cochlea interior
@@ -916,13 +1046,13 @@ def set_cochlea():
         update(t, front)
         a = .30
         lift = .34 * math.exp(-((front - a) / .15) ** 2) if t > .5 else 0
-        beat = abs(math.sin(t * 6.7)) if t > 1.9 else 0
-        s = math.sin(t * 6.7)
-        b.place(at(a, .1, -.02 + lift + .13 * beat), (math.sin(a) + .28, -math.cos(a), 0), (.12 * s * (t > 1.9), 0, 1), squash=1 + .07 * (beat - .5) * (t > 1.9))
+        beat = abs(math.sin(t * 2 * math.pi)) if t > 2 else 0
+        s = math.sin(t * 2 * math.pi)
+        b.place(at(a, .1, -.02 + lift + .13 * beat), (math.sin(a) + .28, -math.cos(a), 0), (.12 * s * (t > 2), 0, 1), squash=1 + .07 * (beat - .5) * (t > 2))
         if lift > .1:
             b.pose((-.8, -.1, 1), (.8, -.1, 1), (-.4, -.2, -1), (.4, -.2, -1))
             b.look(pitch=-10)
-        elif t > 1.9:
+        elif t > 2:
             b.pose((-.7, -.3, .6 + .6 * s), (.7, -.3, .6 - .6 * s), (-.15 - .1 * s, 0, -1), (.15 - .1 * s, 0, -1))
             b.look(roll=10 * s, pitch=-5)
         else:
@@ -939,3 +1069,7 @@ def set_cochlea():
 
 SETS = {"giant": set_giant, "ear": set_ear, "night": lambda: set_ear(True), "canal": set_canal, "drum": set_drum,
         "bones": set_bones, "cochlea": set_cochlea}
+
+from shots_ent import SETS as ENT_SETS  # noqa: E402  (oval window, nose, mouth, throat; needs the helpers above)
+
+SETS.update(ENT_SETS)

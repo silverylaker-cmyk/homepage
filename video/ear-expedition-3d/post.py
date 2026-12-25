@@ -3,7 +3,8 @@
     python post.py <frames_dir> <out.mp4>
 
 Grade: bloom + soft S-curve + vignette + grain. Text is projected from the 3D
-markers that render.py stores next to each frame. All audio is synthesised here."""
+markers that render.py stores next to each frame. The music lives in score.py; the
+sound effects are synthesised here. Everything sits on a 120 BPM grid."""
 import json
 import math
 import os
@@ -12,6 +13,8 @@ import sys
 import wave
 
 import numpy as np
+
+import score
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -23,26 +26,51 @@ rng = np.random.default_rng(3)
 
 # shot, caption, transition into the shot
 CUT = [("s0_title", None, "fade"), ("s1_wide", "어느 날, 잠든 거인의 곁에...", "dissolve"), ("s1_reveal", "탐험가 곰돌이가 나타났다!", "cut"),
-       ("s2_climb", "1단계  귓바퀴 등반", "dissolve"), ("s2_summit", None, "cut"), ("s2_rappel", "귓구멍으로 돌입!", "cut"),
+       ("s2_climb", "1단계  귓바퀴 등반", "cut"), ("s2_summit", None, "cut"), ("s2_rappel", "귓구멍으로 돌입!", "cut"),
        ("s3_walk", "2단계  외이도 탐험", "iris"), ("s3_dig", "귀지를 뚫어라!", "cut"), ("s3_burst", None, "cut"),
-       ("s4_knock", "3단계  고막의 문", "dissolve"), ("s4_enter", None, "cut"),
-       ("s5_malleus", "4단계  이소골 클라이밍", "iris"), ("s5_incus", None, "cut"), ("s5_stapes", None, "cut"),
-       ("s6_arrive", "5단계  달팽이관 도착!", "flash"), ("s6_concert", None, "cut"), ("s7_end", None, "fade")]
-# comic lettering: shot -> [(start, end, marker, text, size, colour)]
-POP = {"s1_reveal": [(1.45, 2.8, "bang", "!", 110, (255, 214, 60))],
-       "s2_summit": [(.45, 2.0, "bang", "야호~!", 74, (255, 255, 255))],
-       "s2_rappel": [(2.35, 3.4, "bang", "슝~!", 84, (255, 255, 255))],
-       "s3_walk": [(.6, 2.4, "bang", "어둡다...", 46, (255, 236, 200))],
-       "s3_burst": [(.9, 1.7, "bang", "쾅!", 110, (255, 214, 60)), (2.15, 3.2, "bang", "뚫었다!", 64, (255, 255, 255))],
-       "s4_knock": [(2.0, 2.4, "bang", "둥!", 84, (255, 255, 255)), (2.5, 2.95, "bang", "둥!", 96, (255, 255, 255)),
-                    (3.15, 4.0, "bang", "어? 문이다!", 60, (255, 236, 140))],
-       "s4_enter": [(.4, 1.3, "bang", "끼이익~", 60, (255, 240, 220))],
-       "s5_stapes": [(3.75, 4.6, "bang", "쏙~!", 76, (255, 255, 255))],
-       "s6_arrive": [(2.0, 4.0, "bang", "우와~!", 70, (255, 255, 255))],
-       "s6_concert": [(.5, 1.9, "bang", "드르렁~", 66, (190, 220, 255)), (2.6, 5.8, "bang", "소리가 들려!", 54, (255, 236, 140))]}
-LABEL = {"s5_malleus": [(.5, 3.6, "L1", "망치뼈")], "s5_incus": [(0, 2.8, "L1", "망치뼈"), (1.1, 2.8, "L2", "모루뼈")],
-         "s5_stapes": [(0, 1.5, "L2", "모루뼈"), (2.0, 4.6, "L3", "등자뼈"), (2.9, 4.6, "L4b", "달팽이관")]}
-
+       ("s4_knock", "3단계  고막을 두드려라", "dissolve"), ("s4_draw", "문이 없으면, 그리면 되지!", "cut"), ("s4_enter", None, "cut"),
+       ("s5_malleus", "4단계  이소골 클라이밍", "iris"), ("s5_incus", None, "cut"), ("s5_stapes", None, "cut"), ("s5_window", "난원창을 열어라!", "cut"),
+       ("s6_arrive", "5단계  달팽이관 도착!", "flash"), ("s6_concert", None, "cut"),
+       ("n1_nose", "6단계  바람을 타고 콧속으로!", "flash"), ("n2_cilia", "7단계  섬모 파도타기", "iris"), ("n3_sneeze", None, "cut"),
+       ("m1_mouth", "8단계  입속 놀이터", "iris"), ("m2_throat", "9단계  목구멍 다이빙", "cut"), ("m3_cords", "10단계  성대 콘서트", "iris"),
+       ("s7_launch", None, "flash"), ("s7_end", None, "dissolve")]
+WHITE, YEL, SOFT, CYAN = (255, 255, 255), (255, 214, 60), (255, 236, 200), (120, 235, 250)
+VOW = [(255, 120, 100), (255, 176, 60), (240, 226, 90), (120, 226, 130), (110, 180, 255)]
+# comic lettering: shot -> [(start, end, 3D marker or fixed (x, y), text, size, colour)]
+POP = {"s1_reveal": [(1.0, 3.0, "bang", "!", 110, YEL)],
+       "s2_summit": [(0, 2.0, "bang", "야호~!", 74, WHITE)],
+       "s2_rappel": [(2.5, 4, "bang", "슝~!", 84, WHITE)],
+       "s3_walk": [(.5, 2.5, "bang", "어둡다...", 46, SOFT)],
+       "s3_burst": [(1.0, 1.9, "bang", "쾅!", 110, YEL), (2.0, 3.0, "bang", "뚫었다!", 64, WHITE)],
+       "s4_knock": [(2.0, 2.42, "bang", "둥!", 84, WHITE), (2.5, 2.95, "bang", "둥!", 96, WHITE), (3.0, 4.0, "bang", "아하!", 70, (255, 236, 140))],
+       "s4_draw": [(.5, .92, "bang", "쓱", 56, WHITE), (1.0, 1.42, "bang", "쓱", 62, WHITE), (1.5, 1.92, "bang", "쓱", 68, WHITE), (2.0, 2.42, "bang", "쓱!", 76, WHITE),
+                   (3.0, 4.0, "bang", "짠! 문이다!", 72, YEL)],
+       "s4_enter": [(.5, 1.5, "bang", "끼이익~", 60, (255, 240, 220))],
+       "s5_window": [(.5, .92, (250, 100), "영차!", 62, WHITE), (1.0, 1.42, (250, 100), "영차!", 70, WHITE), (1.5, 2.3, (250, 100), "열렸다!", 72, YEL), (2.75, 3.5, (250, 100), "쏙~!", 92, CYAN)],
+       "s6_arrive": [(2.0, 4.0, "bang", "우와~!", 70, WHITE)],
+       "s6_concert": [(.5, 1.9, "bang", "드르렁~", 66, (190, 220, 255)), (2.5, 5.8, "bang", "소리가 들려!", 54, (255, 236, 140))],
+       "n1_nose": [(2.0, 3.6, (330, 150), "흐으읍~!", 92, WHITE)],
+       "n2_cilia": [(2.0, 2.9, "bang", "슝!", 84, CYAN), (3.0, 3.5, "bang", "슝!", 92, YEL), (3.5, 4.5, "bang", "점프!", 76, WHITE), (4.5, 5.4, "bang", "착!", 84, YEL),
+                    (6.5, 7.2, "bang", "흐...", 70, WHITE), (7.25, 8, "bang", "흐...!", 92, WHITE)],
+       "n3_sneeze": [(.5, 2.0, (640, 150), "에에취!!", 150, YEL)],
+       "m1_mouth": [(1.5, 1.95, "bang", "통!", 74, YEL), (2.0, 2.45, "bang", "통!", 82, CYAN), (2.5, 3.9, "bang", "데롱~ 데롱~", 58, WHITE), (4.0, 5.0, "bang", "슝~!", 80, WHITE)],
+       "m2_throat": [(0, 1.9, "bang", "슈우웅~", 84, CYAN)],
+       "m3_cords": [(.5 + .5 * i, (1.0 + .5 * i if i < 4 else 3.0), (230, 300) if i % 2 == 0 else (1050, 300), c, 150, VOW[i]) for i, c in enumerate("아에이오우")] + [(6.0, 7.0, (640, 480), "아~~~!", 150, YEL)],
+       "s7_launch": [(0, .6, "bang", "아~!", 90, YEL), (2.5, 3.0, "ear", "착지!", 72, YEL)]}
+LABEL = {"s5_malleus": [(.5, 4, "L1", "망치뼈")], "s5_incus": [(0, 3, "L1", "망치뼈"), (1.0, 3, "L2", "모루뼈")],
+         "s5_stapes": [(0, 1.5, "L2", "모루뼈"), (1.5, 3, "L3", "등자뼈"), (2.0, 3, "L4b", "달팽이관")],
+         "s5_window": [(0, 1.5, "L1", "등자뼈"), (1.75, 3.2, "L2", "난원창")],
+         "n1_nose": [(.5, 2.0, "L1", "코털")], "n2_cilia": [(.5, 2, "L1", "섬모")],
+         "m1_mouth": [(.5, 2.5, "L2", "편도"), (2.5, 4.0, "L1", "목젖")], "m2_throat": [(2.0, 3.3, "L1", "후두덮개")], "m3_cords": [(3.0, 6.0, "L1", "성대")]}
+# picture punches (a short zoom) that land with the accents of the score: shot -> [(time, strength)]
+HITS = {"s1_reveal": [(1.0, .05)], "s2_climb": [(k * .5, .010) for k in range(8)], "s2_summit": [(0, .04)], "s2_rappel": [(2.5, .04)],
+        "s3_dig": [(k * .5 - .08, .02) for k in range(1, 9)], "s3_burst": [(1.0, .10)], "s4_knock": [(2.0, .05), (2.5, .06)],
+        "s4_draw": [(.5, .015), (1.0, .015), (1.5, .015), (2.0, .015), (3.0, .07)], "s4_enter": [(3.5, .05)], "s5_malleus": [(k * .5, .010) for k in range(8)],
+        "s5_incus": [(1.5, .03)], "s5_stapes": [(1.5, .03)], "s5_window": [(.5, .03), (1.0, .035), (1.5, .06), (2.75, .05), (3.5, .06)],
+        "s6_concert": [(2 + k * .5, .018) for k in range(8)], "n1_nose": [(2.0, .04)], "n2_cilia": [(k * .5, .014) for k in range(7)] + [(4.5, .07), (5, .014), (5.5, .014)],
+        "n3_sneeze": [(.5, .13)], "m1_mouth": [(.5, .02), (1.0, .02), (1.5, .035), (2.0, .035), (2.5, .02), (3.0, .015), (3.5, .015)],
+        "m2_throat": [(k * .5, .02) for k in range(8)], "m3_cords": [(.5 + k * .5, .022) for k in range(5)] + [(3 + k * .5, .03) for k in range(6)] + [(6.0, .09)],
+        "s7_launch": [(2.5, .05)], "s7_end": [(3.0, .025), (3.5, .03), (4.0, .05)]}
 
 # ------------------------------------------------------------------ text
 def font(size, latin=False):
@@ -163,7 +191,7 @@ def grade(im, i):
 def load(shot, f):
     im = Image.open(f"{SRC}/{shot}/{f:04d}.png").convert("RGB")
     if im.size != (W, H):
-        im = im.resize((W, H), Image.LANCZOS)
+        im = im.resize((W, H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2, 45, 0))
     return im
 
 
@@ -177,35 +205,47 @@ def compose():
         dur = n / FPS
         for f in range(n):
             t = f / FPS
-            img = grade(load(shot, f), i)
+            raw, z = load(shot, f), 1 + sum(a * math.exp(-(t - h) / .09) for h, a in HITS.get(shot, []) if t >= h - .02)
+            if z > 1.002:
+                bw, bh = W / z, H / z
+                raw = raw.resize((W, H), Image.BICUBIC, box=((W - bw) / 2, (H - bh) / 2, (W + bw) / 2, (H + bh) / 2))
+            img = grade(raw, i)
             marks = json.load(open(f"{SRC}/{shot}/{f:04d}.json"))
-            pt = {k: (v[0] * W, (1 - v[1]) * H) for k, v in marks.items()}
+            pt = {k: ((v[0] - .5) * W * z + W / 2, (.5 - v[1]) * H * z + H / 2) for k, v in marks.items()}
             if shot == "s0_title":
-                s, x = "귀속대탐험", [430, 560, 730, 850, 970]
-                for q, c in enumerate(s):
-                    k = back((t - .35 - q * .11) / .4)
-                    if t > .35 + q * .11:
-                        paste(img, ctext(c, 128, (255, 206, 70), stroke=10), x[q] - 60, 128 - 60 * (1 - k) + 5 * math.sin(t * 4 + q),
-                              scale=max(.05, k), rot=(-5, 4, -3, 4, -4)[q])
-                a = clamp((t - 1.3) / .4)
+                for q, c in enumerate("귀코목대탐험"):           # one letter per eighth note
+                    t0 = .5 + q * .25
+                    if t >= t0:
+                        k = back((t - t0 + .08) / .3)
+                        x = 262 + q * 138 + (62 if q > 2 else 0)
+                        paste(img, ctext(c, 128, [(255, 120, 100), (255, 206, 70), (110, 200, 255)][q] if q < 3 else (255, 246, 226), stroke=10), x,
+                              128 - 60 * (1 - k) - 14 * math.exp(-(t % .5) / .12) * (t > 2), scale=max(.05, k), rot=(-5, 4, -3, 4, -4, 3)[q])
+                a = clamp((t - 2.0) / .25)
                 if a:
                     paste(img, ctext("탐험가 곰돌이의 모험", 44, (255, 246, 226), stroke=5), 640, 232, alpha=a)
             if shot == "s7_end":
-                for q, c in enumerate("THEEND"):
-                    t0 = .5 + q * .1
-                    if t > t0:
-                        k = back((t - t0) / .4)
-                        paste(img, ctext(c, 120, (255, 214, 90), stroke=9), 300 + q * 112 + (70 if q > 2 else 0), 130 + 5 * math.sin(t * 3 + q), scale=max(.05, k))
-                a = clamp((t - 1.6) / .5)
-                if a:
-                    paste(img, ctext("귀 속 대탐험", 46, (235, 240, 255), stroke=5), 640, 235, alpha=a)
+                bob = -10 * math.exp(-(t % .5) / .12) * (t < 4.1)
+                for q, (c, col) in enumerate(zip("귀코목", [(226, 84, 70), (240, 168, 40), (60, 140, 220)])):
+                    t0 = .5 + q * .5
+                    if t >= t0:
+                        k = back((t - t0 + .08) / .3)
+                        bd = Image.new("RGBA", (300, 300))
+                        ImageDraw.Draw(bd).ellipse([12, 12, 288, 288], fill=col + (255,), outline=(255, 246, 226, 255), width=16)
+                        bd = bd.resize((150, 150), Image.LANCZOS)
+                        g = ctext(c, 84, (255, 255, 255), shadow=False)
+                        bd.alpha_composite(g, ((150 - g.width) // 2, (150 - g.height) // 2 + 2))
+                        paste(img, bd, 640 + (q - 1) * 180, 112 + bob, scale=max(.05, k))
+                if 2.0 <= t < 4.0:
+                    paste(img, ctext("탐험 완료!", 72, YEL, stroke=8), 640, 236 + bob, scale=max(.05, back((t - 1.92) / .3)))
+                if t >= 4.0:
+                    paste(img, ctext("THE END", 84, YEL, stroke=8), 640, 240, scale=max(.05, back((t - 3.92) / .3)))
             for t0, t1, m, s in LABEL.get(shot, []):
                 if t0 <= t < t1 and m in pt:
                     label(img, s, pt[m], t - t0 + (.3 if t0 == 0 else 0))
             for t0, t1, m, s, size, col in POP.get(shot, []):
-                if t0 <= t < t1 and m in pt:
+                if t0 <= t < t1 and (m in pt or isinstance(m, tuple)):
                     k = back((t - t0 + .08) / .28)
-                    paste(img, ctext(s, size, col, stroke=8), *pt[m], scale=max(.05, k), rot=3 * math.sin(t * 14), alpha=clamp((t1 - t) / .15 + .1))
+                    paste(img, ctext(s, size, col, stroke=8), *(m if isinstance(m, tuple) else pt[m]), scale=max(.05, k), rot=3 * math.sin(t * 14), alpha=clamp((t1 - t) / .15 + .1))
             if shot == "s3_dig" and "hit" in pt:
                 n_hit = int(round(marks["hit"][0]))
                 dt = t - (n_hit * .5 - .075)
@@ -257,32 +297,6 @@ def marimba(m, d=.7, v=.3):
                 + .12 * np.sin(6.2832 * 9.2 * f * t) * np.exp(-t * 40)) * np.minimum(1, t / .002)
 
 
-def pizz(m, d=.45, v=.3):
-    """Karplus-Strong pluck."""
-    n = max(2, int(SR / fr(m)))
-    tot = int(SR * d)
-    b = soft(rng.uniform(-1, 1, n), max(2, n // 24))
-    out = np.empty(tot)
-    for i in range(0, tot, n):
-        out[i:i + n] = b[:min(n, tot - i)]
-        b = .496 * (b + np.roll(b, 1))
-    return v * 2.2 * out * np.exp(-tt(d)[:tot] * 4)
-
-
-def flute(m, d, v=.12):
-    t, f = tt(d), fr(m)
-    vib = 1 + .004 * np.sin(6.2832 * 5.2 * t) * np.clip(t / .25, 0, 1)
-    ph = 6.2832 * np.cumsum(f * vib) / SR
-    e = np.minimum(1, t / .05) * np.clip((d - t) / .09, 0, 1)
-    return v * e * (np.sin(ph) + .22 * np.sin(2 * ph) + .06 * np.sin(3 * ph) + .02 * soft(rng.normal(size=len(t)), 6))
-
-
-def pad(ms, d, v=.05):
-    t = tt(d)
-    e = np.minimum(1, t / .5) * np.clip((d - t) / .6, 0, 1)
-    return v * e * sum(np.sin(6.2832 * fr(m) * (1 + c) * t + m) + .3 * np.sin(12.566 * fr(m) * t) for m in ms for c in (-.002, .002))
-
-
 def swp(f0, f1, d, v, dec=0):
     t = tt(d)
     return v * np.sin(6.2832 * np.cumsum(np.geomspace(f0, f1, len(t))) / SR) * np.exp(-t * dec) * np.clip((d - t) / .02, 0, 1)
@@ -308,6 +322,14 @@ def sfx(name):
         "hit": lambda: add(nz(.22, .55, 22, 10), swp(170, 55, .22, .6, 14), nz(.35, .2, 9, 50)),
         "burst": lambda: add(nz(.9, .9, 6, 26), swp(130, 32, .8, .9, 5), nz(1.2, .3, 3, 90)),
         "boom": lambda: add(swp(105, 62, .9, .85, 5), swp(212, 150, .5, .22, 9), nz(.03, .3, 60, 8)),
+        "tom": lambda: add(swp(150, 78, .5, .8, 8), nz(.03, .3, 60, 8)),
+        "scratch": lambda: soft(rng.uniform(-1, 1, int(SR * .4)), 3) * .30 * np.sin(np.pi * tt(.4) / .4) ** .7 * (1 + .4 * np.sin(6.2832 * 24 * tt(.4))),
+        "boing": lambda: .34 * np.sin(6.2832 * np.cumsum(170 + 120 * np.exp(-tt(.6) * 5) + 60 * np.sin(6.2832 * 13 * tt(.6)) * np.exp(-tt(.6) * 4)) / SR) * np.exp(-tt(.6) * 5),
+        "thud": lambda: add(swp(120, 48, .28, .8, 12), nz(.08, .35, 45, 20)),
+        "wind": lambda: soft(rng.uniform(-1, 1, int(SR * 2)), 22) * 1.0 * np.sin(np.pi * tt(2) / 2) ** 1.2 * (1 + .3 * np.sin(6.2832 * 2 * tt(2))),
+        "inhale": lambda: np.diff(soft(rng.uniform(-1, 1, int(SR * 1.4) + 1), 7)) * 5.5 * (tt(1.4) / 1.4) ** 1.6 * np.clip((1.4 - tt(1.4)) / .05, 0, 1),
+        "sneeze": lambda: add(np.diff(soft(rng.uniform(-1, 1, int(SR * .8) + 1), 4)) * 4.0 * np.exp(-tt(.8) * 5), nz(.7, 1.1, 7, 18), swp(300, 60, .5, .7, 7)),
+        "splash": lambda: add(nz(.6, .5, 8, 5), swp(420, 160, .18, .22, 12), np.r_[np.zeros(int(.1 * SR)), swp(500, 1300, .09, .16, 10)]),
         "pop": lambda: swp(320, 980, .10, .28, 12),
         "jump": lambda: swp(240, 720, .20, .20, 5),
         "whoosh": lambda: soft(rng.uniform(-1, 1, int(SR * .7)), 14) * 1.3 * np.sin(np.pi * tt(.7) / .7) ** 2,
@@ -328,99 +350,28 @@ def sum_at(items):
     return out
 
 
+def seq(name, *ts):
+    return [(t, name) for t in ts]
+
+
+# feet land on beats (see shots.step), tools and hits likewise
 CUES = {
-    "s0_title": [(.35 + k * .11, "pop") for k in range(5)] + [(1.3, "sparkle")],
-    "s1_wide": [(.2, "snore"), (2.2, "snore")] + [(k * .35, "step") for k in range(9)],
-    "s1_reveal": [(k * .35, "step") for k in range(4)] + [(1.45, "jump"), (1.5, "sparkle")],
-    "s2_climb": [(.1 + k * .45, "grip") for k in range(8)], "s2_summit": [(.15, "jump"), (.55, "sparkle"), (.75, "jump")],
-    "s2_rappel": [(.1, "rope"), (.6, "rope"), (1.1, "rope"), (1.7, "rope"), (2.2, "whoosh"), (2.3, "jump")],
-    "s3_walk": [(k * .35, "step") for k in range(10)],
-    "s3_dig": [(k * .5 - .075, "hit") for k in range(1, 9)],
-    "s3_burst": [(.3, "grip"), (.55, "grip"), (.88, "burst"), (2.1, "sparkle")],
-    "s4_knock": [(k * .35, "step") for k in range(5)] + [(2.0, "boom"), (2.5, "boom"), (3.0, "pop"), (3.1, "sparkle")],
-    "s4_enter": [(.35, "creak"), (2.1, "step"), (2.45, "step"), (2.8, "step"), (3.3, "creak"), (3.8, "shut")],
-    "s5_malleus": [(.1 + k * .45, "grip") for k in range(8)] + [(.5, "pop")],
-    "s5_incus": [(0, "step"), (.35, "step"), (.85, "jump"), (1.75, "step"), (1.1, "pop"), (2.1, "step"), (2.45, "step")],
-    "s5_stapes": [(.1, "grip"), (.45, "grip"), (.8, "grip"), (1.15, "grip"), (1.5, "jump"), (2.0, "pop"), (2.9, "pop"), (3.4, "sparkle"), (3.7, "jump"), (3.75, "whoosh"), (4.2, "bubble")],
-    "s6_arrive": [(0, "bubble"), (.9, "bubble"), (2.0, "sparkle"), (2.6, "bubble")],
-    "s6_concert": [(.1, "snore"), (.4, "wave"), (1.2, "sparkle"), (1.8, "sparkle"), (2.6, "bubble"), (4.2, "bubble")],
-    "s7_end": [(.5 + k * .1, "pop") for k in range(6)]}
-
-BEAT = 60 / 116
-CH = {"C": (48, 64, 67, 72), "G": (43, 62, 67, 71), "F": (41, 65, 69, 72), "Am": (45, 64, 69, 72), "Dm": (50, 65, 69, 74), "Em": (40, 64, 67, 71),
-      "E": (40, 64, 68, 71), "Bb": (46, 65, 70, 74)}
-A_MEL = [(72, 1), (76, .5), (79, .5), (81, 1), (79, 1), (76, 1), (74, .5), (76, .5), (79, 2), (77, 1), (76, .5), (74, .5), (76, 1), (72, 1),
-         (74, 1), (76, .5), (74, .5), (71, 1), (67, 1), (72, 1), (76, .5), (79, .5), (84, 1), (83, 1), (81, 1), (79, .5), (77, .5), (76, 2),
-         (77, 1), (79, .5), (81, .5), (79, 1), (74, 1), (72, 2), (0, 2)]
-A_CH = ["C", "C", "F", "G", "C", "Am", "F", "C"]
-M_CH = ["Am", "E", "Am", "Dm", "Am", "Bb", "E", "Am"]        # sneaky, for the dark canal
-M_MEL = [(69, .5), (0, .5), (72, .5), (0, .5), (76, .5), (75, .5), (76, .5), (0, .5), (71, .5), (0, .5), (68, .5), (0, .5), (71, 1), (0, 1),
-         (69, .5), (72, .5), (76, .5), (81, .5), (80, .5), (81, .5), (76, 1), (77, .5), (76, .5), (74, .5), (72, .5), (69, 2)] * 2
-
-
-def music(total):
-    out = np.zeros(int(SR * (total + 3)))
-
-    def put(t, x):
-        i = int(t * SR)
-        x = x[:max(0, len(out) - i)]
-        out[i:i + len(x)] += x
-
-    def section(t0, t1, chords, mel, lead, drums, vol=1.0, dreamy=False):
-        bar = 0
-        while t0 + bar * 4 * BEAT < t1 - .05:
-            c = CH[chords[bar % len(chords)]]
-            for b in range(8):
-                t = t0 + (bar * 4 + b * .5) * BEAT
-                if t > t1 - .1:
-                    break
-                if dreamy:
-                    put(t, marimba(c[1 + (b * 2) % 3] + 12, 1.2, .10 * vol))
-                else:
-                    if b % 2 == 0:
-                        put(t, pizz(c[0] if b % 4 == 0 else c[0] + 7, .5, .34 * vol))
-                    else:
-                        for m in c[1:]:
-                            put(t, pizz(m, .22, .085 * vol))
-                if drums:
-                    put(t, nz(.05, .05 if b % 2 else .025, 60, 2))
-                    if b % 4 == 0:
-                        put(t, swp(110, 48, .16, .30, 14))
-                    if b % 4 == 2:
-                        put(t, nz(.10, .10, 32, 3))
-            put(t0 + bar * 4 * BEAT, pad(c[1:], min(4 * BEAT + .5, t1 - t0 - bar * 4 * BEAT + .5), .05 if dreamy else .016))
-            bar += 1
-        t = t0
-        while t < t1 - .2:
-            for m, d in mel:
-                if t > t1 - .2:
-                    break
-                if m:
-                    ln = min(d * BEAT, t1 - t)
-                    put(t, flute(m, ln * .95 + .04, .13 * vol) if lead == "flute" else marimba(m, .8, .26 * vol))
-                    if lead == "both":
-                        put(t, flute(m, ln * .95, .09 * vol))
-                t += d * BEAT
-
-    S = START
-    section(.3, S["s2_climb"], A_CH, A_MEL, "flute", False, .85)
-    section(S["s2_climb"], S["s3_walk"], A_CH, A_MEL, "both", True)
-    section(S["s3_walk"] + .1, S["s3_burst"] + .85, M_CH, M_MEL, "mar", False, .9)
-    section(S["s3_burst"] + 1.4, S["s4_knock"], A_CH, A_MEL, "both", True)
-    section(S["s4_knock"] + .1, S["s4_enter"], M_CH, M_MEL, "mar", False, .7)
-    section(S["s4_enter"] + .35, S["s5_malleus"], ["F", "G"], [(0, 1), (72, 1), (77, 1), (81, 1), (79, 2)], "flute", False, .8, True)
-    section(S["s5_malleus"], S["s6_arrive"], A_CH, A_MEL, "both", True)
-    section(S["s6_arrive"], S["s6_concert"] + .4, ["F", "Am"], [(84, 2), (81, 1), (79, 1), (81, 3), (0, 1)], "flute", False, 1, True)
-    section(S["s6_concert"] + 1.0, S["s7_end"], A_CH[4:] + A_CH[:4], A_MEL[19:] + A_MEL, "both", True, 1.05)
-    e = S["s7_end"]
-    for k, m in enumerate((67, 72, 76, 79, 84)):
-        put(e + .2 + k * .13, marimba(m, 1.2, .24))
-    for m in (48, 60, 64, 67, 72, 76):
-        put(e + .95, pizz(m, 1.4, .18))
-        put(e + .95, marimba(m + 12, 2, .10))
-    put(e + .95, pad((60, 64, 67, 72), 3.2, .05))
-    put(e + .95, flute(84, 1.8, .10))
-    return out
+    "s0_title": seq("pop", *(.5 + k * .25 for k in range(6))) + seq("sparkle", 2.0),
+    "s1_wide": seq("snore", .3, 2.0) + seq("step", 0, .5, 1, 1.5, 2, 2.5), "s1_reveal": seq("step", 0, .5) + seq("jump", 1.0) + seq("sparkle", 1.0),
+    "s2_climb": seq("grip", *(k * .5 for k in range(8))), "s2_summit": seq("jump", 0, .5, 1.0),
+    "s2_rappel": seq("thud", .5, 1.0, 1.5) + seq("rope", .1, .6, 1.1, 1.6) + seq("whoosh", 2.3) + seq("jump", 2.5),
+    "s3_walk": seq("step", *(k * .5 for k in range(6))), "s3_dig": seq("hit", *(k * .5 - .075 for k in range(1, 9))),
+    "s3_burst": seq("grip", .25, .5, .75) + seq("burst", 1.0) + seq("sparkle", 2.0),
+    "s4_knock": seq("step", 0, .5, 1, 1.5) + seq("boom", 2.0, 2.5) + seq("pop", 3.0), "s4_draw": seq("scratch", .5, 1.0, 1.5, 2.0) + seq("whoosh", 2.6) + seq("sparkle", 3.0) + seq("thud", 3.0),
+    "s4_enter": seq("creak", .5) + seq("step", 2.0, 2.25, 2.5, 2.75, 3.0) + seq("shut", 3.5),
+    "s5_malleus": seq("grip", *(k * .5 for k in range(8))) + seq("pop", .5), "s5_incus": seq("step", 0, .5, 2, 2.5) + seq("jump", 1.0) + seq("thud", 1.5) + seq("pop", 1.0),
+    "s5_stapes": seq("rope", .1, .5) + seq("jump", 1.0) + seq("thud", 1.5) + seq("step", 2, 2.5) + seq("pop", 1.5, 2.0),
+    "s5_window": seq("creak", .4, 1.4) + seq("grip", .5, 1.0) + seq("whoosh", 2.35) + seq("splash", 2.72) + seq("shut", 3.5) + seq("bubble", 3.0),
+    "s6_arrive": seq("bubble", 0, 1.0, 2.5) + seq("sparkle", 2.0), "s6_concert": seq("snore", .1) + seq("wave", .5) + seq("sparkle", 2.0) + seq("bubble", 2.5, 4.0),
+    "n1_nose": seq("wind", 0) + seq("inhale", 2.0) + seq("whoosh", 2.7), "n2_cilia": seq("splash", 0, 1.0, 2.0, 3.0, 4.5, 5.5) + seq("wind", 0, 1.8, 3.4) + seq("jump", 3.5) + seq("inhale", 6.4),
+    "n3_sneeze": seq("sneeze", .5) + seq("burst", .5) + seq("whoosh", 1.2, 2.2), "m1_mouth": seq("thud", .5, 1.0) + seq("boing", 1.5, 2.0) + seq("rope", 2.5, 3.0, 3.5) + seq("whoosh", 4.1),
+    "m2_throat": seq("wind", 0, 1.6) + seq("pop", 2.5) + seq("creak", 2.4) + seq("whoosh", 3.0), "m3_cords": seq("boing", *(3 + k * .5 for k in range(6))) + seq("burst", 6.0) + seq("whoosh", 6.1),
+    "s7_launch": seq("whoosh", .1, 1.0) + seq("thud", 2.5) + seq("sparkle", 2.5), "s7_end": seq("pop", .5, 1.0, 1.5) + seq("sparkle", 2.0, 4.0) + seq("step", 0, .5, 1, 1.5, 2, 2.5, 3)}
 
 
 def reverb(x, d=1.5, mixv=.2):
@@ -436,21 +387,22 @@ def reverb(x, d=1.5, mixv=.2):
 
 
 def audio(total, path):
-    m = music(total)
-    fx, cave = np.zeros_like(m), np.zeros_like(m)
+    m = score.render(START, total + 1.5)
+    n = len(m)
+    fx, cave = np.zeros(n), np.zeros(n)
     for shot, cues in CUES.items():
         for t, name in cues:
             x = sfx(name)
-            bus = cave if shot[:2] in ("s3", "s4", "s5", "s6") else fx
+            bus = cave if shot[0] in "nm" or shot[:2] in ("s3", "s4", "s5", "s6") else fx
             i = max(0, int((START[shot] + t) * SR))
-            x = x[:len(bus) - i]
+            x = x[:n - i]
             bus[i:i + len(x)] += x
     level = soft(np.abs(fx + cave)[::64], 80)
-    duck = 1 / (1 + 1.6 * np.repeat(level, 64)[:len(m)])     # side-chain: music dips under SFX
-    s = reverb(m * duck, 1.5, .16) * .85 + reverb(fx, 1.0, .10) + reverb(cave, 2.0, .34)
+    duck = 1 / (1 + .45 * np.repeat(level, 64)[:n])         # music dips a little under big effects
+    s = m * duck[:, None] * .92 + (reverb(fx, .8, .10) + reverb(cave, 1.3, .24)) * .27
     s = s[:int(total * SR)]
-    s[-int(.8 * SR):] *= np.linspace(1, 0, int(.8 * SR))[:, None]
-    s = np.tanh(s / np.percentile(np.abs(s), 99.9) * 1.0) * .92
+    s[-int(.7 * SR):] *= np.linspace(1, 0, int(.7 * SR))[:, None]
+    s = np.tanh(s * 1.15) * .92
     with wave.open(path, "wb") as w:
         w.setnchannels(2)
         w.setsampwidth(2)
@@ -470,7 +422,7 @@ def main():
     if p.wait():
         sys.exit("video encode failed")
     audio(n / FPS, wav)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp, "-i", wav, "-c:v", "copy", "-af", "loudnorm=I=-15:TP=-1.5", "-ar", "48000",
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp, "-i", wav, "-c:v", "copy", "-ar", "48000",
                     "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", OUT], check=True)
     os.remove(tmp)
     os.remove(wav)
