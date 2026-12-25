@@ -53,7 +53,7 @@ POP = {"s1_reveal": [(1.0, 3.0, "bang", "!", 110, YEL)],
        "n1_nose": [(2.0, 3.6, (330, 150), "흐으읍~!", 92, WHITE)],
        "n2_cilia": [(2.0, 2.9, "bang", "슝!", 84, CYAN), (3.0, 3.5, "bang", "슝!", 92, YEL), (3.5, 4.5, "bang", "점프!", 76, WHITE), (4.5, 5.4, "bang", "착!", 84, YEL),
                     (6.5, 7.2, "bang", "흐...", 70, WHITE), (7.25, 8, "bang", "흐...!", 92, WHITE)],
-       "n3_sneeze": [(.5, 1.7, (640, 150), "에에취!!", 150, YEL), (2.0, 3.0, (270, 330), "으아아~", 80, WHITE)],
+       "n3_sneeze": [(.5, 1.7, (640, 150), "에에취!!", 150, YEL), (2.0, 3.0, (1030, 250), "으아아~", 80, WHITE)],
        "n4_climb": [(.5 * i, .42 + .5 * i, (980, 480 - 60 * i), "영차!", 56 + 6 * i, WHITE) for i in range(4)] + [(2.5, 3.4, (1000, 240), "도착!", 76, YEL)],
        "m1_mouth": [(2.0, 2.45, (260, 150), "통!", 74, YEL), (2.5, 2.95, (1020, 150), "통!", 82, CYAN), (3.0, 3.95, (260, 120), "드르렁~!", 88, WHITE), (4.0, 4.9, (1020, 520), "푸우~", 70, CYAN),
                     (5.0, 5.95, (260, 120), "드르렁~!!", 98, WHITE), (6.0, 6.9, (1020, 520), "푸우~", 70, CYAN), (7.0, 8.0, (260, 120), "슈욱~!", 92, YEL)],
@@ -343,7 +343,7 @@ def sfx(name):
         "snore": lambda: 1.1 * soft(rng.uniform(-1, 1, len(t)), 60) * (np.sin(6.2832 * 27 * t) * .5 + .5) ** 2 * np.sin(np.pi * t / 1.4) ** 2 * 2.6,
         # snore in time with the picture: four palate flaps a second with a 26 Hz flutter inside
         "rattle": lambda: (lambda q: np.sin(np.pi * q) ** .6 * (.35 + .65 * np.clip(np.sin(8 * np.pi * q), 0, 1)) * (np.sin(6.2832 * 26 * q) * .5 + .5) ** 2
-                           * (4.2 * soft(rng.uniform(-1, 1, len(q)), 34) + .55 * np.sign(np.sin(6.2832 * 78 * q))))(tt(1.0)),
+                           * (11 * soft(rng.uniform(-1, 1, len(q)), 34) + 1.5 * np.sign(np.sin(6.2832 * 78 * q))))(tt(1.0)),
         "puff": lambda: soft(rng.uniform(-1, 1, int(SR * .95)), 9) * 1.5 * np.sin(np.pi * tt(.95) / .95) ** 1.5,
         "bubble": lambda: sum_at([(k * .09 + rng.uniform(0, .04), swp(rng.uniform(350, 700), rng.uniform(900, 1500), .07, .13, 8)) for k in range(6)]),
         "wave": lambda: add(swp(90, 420, 1.6, .22) * np.sin(np.pi * tt(1.6) / 1.6), soft(rng.uniform(-1, 1, int(SR * 1.6)), 40) * np.sin(np.pi * tt(1.6) / 1.6) ** 2 * 1.2),
