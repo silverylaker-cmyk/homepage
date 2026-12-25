@@ -737,8 +737,12 @@ def set_bones():
             b.walk(t * 8, .55)
             b.limb(b.arms[0], (-1, 0, .25 * w))
             b.limb(b.arms[1], (1, 0, -.25 * w))
-            if t > 3.8:
-                b.pose((-.15, -1, .1), (.15, -1, .1 + .2 * math.sin(t * 12)))
+            if t > 3.7:                                      # dive through the glowing oval window
+                k = seg(t, 3.7, 4.4)
+                e = V((4.98, -.05, -1.95))
+                p = q.lerp(e, k ** 1.3) + V((-.55 * math.sin(math.pi * k), -1.15 * math.sin(math.pi * k), .75 * math.sin(math.pi * min(1, k * 1.25))))
+                b.place(p, (1, -.12, -1.2 * k), (1.5 * k, 0, 1 - .8 * k), squash=1 + .25 * k, scale=mix(1, .22, k ** 2))
+                b.pose((-.25, -.5, 1), (.25, -.5, 1), (-.15, .3, -1), (.15, .5, -1))
         g = 1 + 5 * ease(seg(t, 3.4, 4.5))
         win.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 2 * g
         blue.data.energy = 40 * g
@@ -747,6 +751,7 @@ def set_bones():
         MARKS["L2"] = V((.35, -.4, .3))
         MARKS["L3"] = V((3.6, -.2, -3.0))
         MARKS["L4"] = V((8.3, -1.2, -3.6))
+        MARKS["bang"] = V((3.2, -.8, .9))
         MARKS["L4b"] = V((6.9, -1.0, .3))
 
     return {"s5_malleus": (3.6, malleus), "s5_incus": (2.8, incus), "s5_stapes": (4.6, stapes)}
