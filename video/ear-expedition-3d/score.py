@@ -305,17 +305,38 @@ def compose(S, end):
     s.run("mar", t + .75, [100, 97, 95, 92, 88, 85, 83, 80, 76, 73, 71, 68, 64, 61, 59, 56, 52], .25, 104, .3)
     s.run("tuba", t + 1.0, [52, 50, 47, 45, 44, 40], .5, 100, .4)
     s.beat(t + 1, t + 3, "dnb", .75)
-    # mouth: rubbery ska
+    # back up the chin, a flourish on the lip, then a stroll
+    t = S["n4_climb"]
+    s.beat(t, t + 2.5, "funk", .9)
+    s.bass(t, t + 2.5, ["F", "G"], "funk", "slap", 102)
+    s.run("mar", t, [60, 62, 64, 65], 1, 110)
+    s.run("pizz", t, [72, 74, 76, 77], 1, 106)
+    s.run("clar", t + 2, [67, 69, 71, 72], .25, 96, .2)
+    s.stab(t + 2.5, "C", 118, .5)
+    s.beat(t + 3, t + 5, "ska")
+    s.bass(t + 3, t + 5, ["C"], "walk", "tuba", 104)
+    s.phrase("clar", t + 3, t + 5, HOOK[:7], 100, loop=99)
+    s.phrase("mar", t + 3, t + 5, HOOK[:7], 100, loop=99)
+    # mouth: rubbery ska, then the snore takes the call and the band answers
     t = S["m1_mouth"]
-    s.beat(t, t + 4, "ska")
-    s.bass(t, t + 4, ["F", "C"], "ska", "tuba", 108)
-    s.comp("gtr", t, t + 4, ["F", "C"], "..x...x...x...x.", 88, .15)
-    s.comp("organ", t, t + 4, ["F", "C"], "..x...x...x...x.", 72, .15)
-    s.run("mar", t + .5, [77, 81, 84, 89], 1, 110)
-    s.run("pizz", t + .5, [65, 69, 72, 77], 1, 112)
-    s.phrase("clar", t + 2.5, t + 4, [(0, .9, 84), (1, .9, 79), (2, .9, 84)], 104, loop=99)
-    s.fill(t + 4, t + 5, "roll")
-    s.run("brass", t + 4, [60, 62, 64, 65, 67, 69, 71, 73], .25, 96, .22)
+    s.beat(t, t + 3, "ska")
+    s.bass(t, t + 3, ["F", "C"], "ska", "tuba", 108)
+    s.comp("gtr", t, t + 3, ["F", "C"], "..x...x...x...x.", 88, .15)
+    s.comp("organ", t, t + 3, ["F", "C"], "..x...x...x...x.", 72, .15)
+    s.run("mar", t + 1.0, [77, 81, 84, 89], 1, 110)
+    s.run("pizz", t + 1.0, [65, 69, 72, 77], 1, 112)
+    for i, c in enumerate(("F", "C")):
+        a = t + 3 + 2 * i
+        s.beat(a, a + 1, "sneak", .8)                        # breath in: just a tiptoe under the rattle
+        s.run("tuba", a, [41, 41, 43, 44], .5, 100, .3)
+        s.beat(a + 1, a + 2, "ska")                          # breath out: the answer
+        s.comp("gtr", a + 1, a + 2, [c], "..x...x...x...x.", 90, .15)
+        s.comp("organ", a + 1, a + 2, [c], "..x...x...x...x.", 74, .15)
+        s.run("clar", a + 1, ([84, 81, 77, 81] if i == 0 else [79, 76, 72, 76]), .5, 104, .8)
+        s.run("mar", a + 1, ([84, 81, 77, 81] if i == 0 else [79, 76, 72, 76]), .5, 104)
+        s.n("bass", a + 1, 1.8, CHORD[c][0] - (12 if c == "C" else 0), 104)
+    s.fill(t + 7, t + 8, "roll")
+    s.run("brass", t + 7, [60, 62, 64, 65, 67, 69, 71, 73], .25, 96, .22)
     # throat: free fall in drum'n'bass
     t = S["m2_throat"]
     s.stab(t, "Dm", 118, .4)

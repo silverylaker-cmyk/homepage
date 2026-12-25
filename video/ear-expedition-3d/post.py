@@ -32,7 +32,8 @@ CUT = [("s0_title", None, "fade"), ("s1_wide", "어느 날, 잠든 거인의 곁
        ("s5_malleus", "4단계  이소골 클라이밍", "iris"), ("s5_incus", None, "cut"), ("s5_stapes", None, "cut"), ("s5_window", "난원창을 열어라!", "cut"),
        ("s6_arrive", "5단계  달팽이관 도착!", "flash"), ("s6_concert", None, "cut"),
        ("n1_nose", "6단계  바람을 타고 콧속으로!", "flash"), ("n2_cilia", "7단계  섬모 파도타기", "iris"), ("n3_sneeze", None, "cut"),
-       ("m1_mouth", "8단계  입속 놀이터", "iris"), ("m2_throat", "9단계  목구멍 다이빙", "cut"), ("m3_cords", "10단계  성대 콘서트", "iris"),
+       ("n4_climb", "입으로 다시 올라가자!", "cut"),
+       ("m1_mouth", "8단계  입속 탐험", "iris"), ("m2_throat", "9단계  목구멍 다이빙", "cut"), ("m3_cords", "10단계  성대 콘서트", "iris"),
        ("s7_launch", None, "flash"), ("s7_end", None, "dissolve")]
 WHITE, YEL, SOFT, CYAN = (255, 255, 255), (255, 214, 60), (255, 236, 200), (120, 235, 250)
 VOW = [(255, 120, 100), (255, 176, 60), (240, 226, 90), (120, 226, 130), (110, 180, 255)]
@@ -52,8 +53,10 @@ POP = {"s1_reveal": [(1.0, 3.0, "bang", "!", 110, YEL)],
        "n1_nose": [(2.0, 3.6, (330, 150), "흐으읍~!", 92, WHITE)],
        "n2_cilia": [(2.0, 2.9, "bang", "슝!", 84, CYAN), (3.0, 3.5, "bang", "슝!", 92, YEL), (3.5, 4.5, "bang", "점프!", 76, WHITE), (4.5, 5.4, "bang", "착!", 84, YEL),
                     (6.5, 7.2, "bang", "흐...", 70, WHITE), (7.25, 8, "bang", "흐...!", 92, WHITE)],
-       "n3_sneeze": [(.5, 2.0, (640, 150), "에에취!!", 150, YEL)],
-       "m1_mouth": [(1.5, 1.95, "bang", "통!", 74, YEL), (2.0, 2.45, "bang", "통!", 82, CYAN), (2.5, 3.9, "bang", "데롱~ 데롱~", 58, WHITE), (4.0, 5.0, "bang", "슝~!", 80, WHITE)],
+       "n3_sneeze": [(.5, 1.7, (640, 150), "에에취!!", 150, YEL), (2.0, 3.0, (270, 330), "으아아~", 80, WHITE)],
+       "n4_climb": [(.5 * i, .42 + .5 * i, (980, 480 - 60 * i), "영차!", 56 + 6 * i, WHITE) for i in range(4)] + [(2.5, 3.4, (1000, 240), "도착!", 76, YEL)],
+       "m1_mouth": [(2.0, 2.45, (260, 150), "통!", 74, YEL), (2.5, 2.95, (1020, 150), "통!", 82, CYAN), (3.0, 3.95, (260, 120), "드르렁~!", 88, WHITE), (4.0, 4.9, (1020, 520), "푸우~", 70, CYAN),
+                    (5.0, 5.95, (260, 120), "드르렁~!!", 98, WHITE), (6.0, 6.9, (1020, 520), "푸우~", 70, CYAN), (7.0, 8.0, (260, 120), "슈욱~!", 92, YEL)],
        "m2_throat": [(0, 1.9, "bang", "슈우웅~", 84, CYAN)],
        "m3_cords": [(.5 + .5 * i, (1.0 + .5 * i if i < 4 else 3.0), (230, 300) if i % 2 == 0 else (1050, 300), c, 150, VOW[i]) for i, c in enumerate("아에이오우")] + [(6.0, 7.0, (640, 480), "아~~~!", 150, YEL)],
        "s7_launch": [(0, .6, "bang", "아~!", 90, YEL), (2.5, 3.0, "ear", "착지!", 72, YEL)]}
@@ -61,14 +64,15 @@ LABEL = {"s5_malleus": [(.5, 4, "L1", "망치뼈")], "s5_incus": [(0, 3, "L1", "
          "s5_stapes": [(0, 1.5, "L2", "모루뼈"), (1.5, 3, "L3", "등자뼈"), (2.0, 3, "L4b", "달팽이관")],
          "s5_window": [(0, 1.5, "L1", "등자뼈"), (1.75, 3.2, "L2", "난원창")],
          "n1_nose": [(.5, 2.0, "L1", "코털")], "n2_cilia": [(.5, 2, "L1", "섬모")],
-         "m1_mouth": [(.5, 2.5, "L2", "편도"), (2.5, 4.0, "L1", "목젖")], "m2_throat": [(2.0, 3.3, "L1", "후두덮개")], "m3_cords": [(3.0, 6.0, "L1", "성대")]}
+         "m1_mouth": [(1.5, 3.0, "L2", "편도"), (3.25, 4.9, "L1", "목젖"), (5.0, 6.9, "L4", "연구개")], "m2_throat": [(2.0, 3.3, "L1", "후두덮개")], "m3_cords": [(3.0, 6.0, "L1", "성대")]}
 # picture punches (a short zoom) that land with the accents of the score: shot -> [(time, strength)]
 HITS = {"s1_reveal": [(1.0, .05)], "s2_climb": [(k * .5, .010) for k in range(8)], "s2_summit": [(0, .04)], "s2_rappel": [(2.5, .04)],
         "s3_dig": [(k * .5 - .08, .02) for k in range(1, 9)], "s3_burst": [(1.0, .10)], "s4_knock": [(2.0, .05), (2.5, .06)],
         "s4_draw": [(.5, .015), (1.0, .015), (1.5, .015), (2.0, .015), (3.0, .07)], "s4_enter": [(3.5, .05)], "s5_malleus": [(k * .5, .010) for k in range(8)],
         "s5_incus": [(1.5, .03)], "s5_stapes": [(1.5, .03)], "s5_window": [(.5, .03), (1.0, .035), (1.5, .06), (2.75, .05), (3.5, .06)],
         "s6_concert": [(2 + k * .5, .018) for k in range(8)], "n1_nose": [(2.0, .04)], "n2_cilia": [(k * .5, .014) for k in range(7)] + [(4.5, .07), (5, .014), (5.5, .014)],
-        "n3_sneeze": [(.5, .13)], "m1_mouth": [(.5, .02), (1.0, .02), (1.5, .035), (2.0, .035), (2.5, .02), (3.0, .015), (3.5, .015)],
+        "n3_sneeze": [(.5, .13)], "n4_climb": [(0, .012), (.5, .012), (1.0, .012), (1.5, .012), (2.5, .05)],
+        "m1_mouth": [(1.5, .02), (2.0, .035), (2.5, .035), (3.0, .03), (5.0, .03), (7.0, .03)],
         "m2_throat": [(k * .5, .02) for k in range(8)], "m3_cords": [(.5 + k * .5, .022) for k in range(5)] + [(3 + k * .5, .03) for k in range(6)] + [(6.0, .09)],
         "s7_launch": [(2.5, .05)], "s7_end": [(3.0, .025), (3.5, .03), (4.0, .05)]}
 
@@ -337,6 +341,10 @@ def sfx(name):
         "creak": lambda: .16 * soft(np.sign(np.sin(6.2832 * np.cumsum(95 + 60 * tt(.9) + 25 * np.sin(17 * tt(.9))) / SR)) * (rng.random(int(SR * .9)) * .3 + .7), 14) * np.sin(np.pi * tt(.9) / .9) ** .5,
         "shut": lambda: add(swp(150, 70, .2, .5, 16), nz(.1, .3, 40, 14)),
         "snore": lambda: 1.1 * soft(rng.uniform(-1, 1, len(t)), 60) * (np.sin(6.2832 * 27 * t) * .5 + .5) ** 2 * np.sin(np.pi * t / 1.4) ** 2 * 2.6,
+        # snore in time with the picture: four palate flaps a second with a 26 Hz flutter inside
+        "rattle": lambda: (lambda q: np.sin(np.pi * q) ** .6 * (.35 + .65 * np.clip(np.sin(8 * np.pi * q), 0, 1)) * (np.sin(6.2832 * 26 * q) * .5 + .5) ** 2
+                           * (4.2 * soft(rng.uniform(-1, 1, len(q)), 34) + .55 * np.sign(np.sin(6.2832 * 78 * q))))(tt(1.0)),
+        "puff": lambda: soft(rng.uniform(-1, 1, int(SR * .95)), 9) * 1.5 * np.sin(np.pi * tt(.95) / .95) ** 1.5,
         "bubble": lambda: sum_at([(k * .09 + rng.uniform(0, .04), swp(rng.uniform(350, 700), rng.uniform(900, 1500), .07, .13, 8)) for k in range(6)]),
         "wave": lambda: add(swp(90, 420, 1.6, .22) * np.sin(np.pi * tt(1.6) / 1.6), soft(rng.uniform(-1, 1, int(SR * 1.6)), 40) * np.sin(np.pi * tt(1.6) / 1.6) ** 2 * 1.2),
     }[name]()
@@ -369,7 +377,8 @@ CUES = {
     "s5_window": seq("creak", .4, 1.4) + seq("grip", .5, 1.0) + seq("whoosh", 2.35) + seq("splash", 2.72) + seq("shut", 3.5) + seq("bubble", 3.0),
     "s6_arrive": seq("bubble", 0, 1.0, 2.5) + seq("sparkle", 2.0), "s6_concert": seq("snore", .1) + seq("wave", .5) + seq("sparkle", 2.0) + seq("bubble", 2.5, 4.0),
     "n1_nose": seq("wind", 0) + seq("inhale", 2.0) + seq("whoosh", 2.7), "n2_cilia": seq("splash", 0, 1.0, 2.0, 3.0, 4.5, 5.5) + seq("wind", 0, 1.8, 3.4) + seq("jump", 3.5) + seq("inhale", 6.4),
-    "n3_sneeze": seq("sneeze", .5) + seq("burst", .5) + seq("whoosh", 1.2, 2.2), "m1_mouth": seq("thud", .5, 1.0) + seq("boing", 1.5, 2.0) + seq("rope", 2.5, 3.0, 3.5) + seq("whoosh", 4.1),
+    "n3_sneeze": seq("sneeze", .5) + seq("burst", .5) + seq("whoosh", 1.2, 2.2), "n4_climb": seq("grip", 0, .5, 1.0, 1.5) + seq("jump", 2.0) + seq("thud", 2.5) + seq("sparkle", 2.5) + seq("step", 3.5, 4.0, 4.5),
+    "m1_mouth": seq("step", 0, .5) + seq("thud", 1.0, 1.5) + seq("boing", 2.0, 2.5) + seq("rattle", 3.0, 5.0, 7.0) + seq("puff", 4.0, 6.0) + seq("whoosh", 7.2),
     "m2_throat": seq("wind", 0, 1.6) + seq("pop", 2.5) + seq("creak", 2.4) + seq("whoosh", 3.0), "m3_cords": seq("boing", *(3 + k * .5 for k in range(6))) + seq("burst", 6.0) + seq("whoosh", 6.1),
     "s7_launch": seq("whoosh", .1, 1.0) + seq("thud", 2.5) + seq("sparkle", 2.5), "s7_end": seq("pop", .5, 1.0, 1.5) + seq("sparkle", 2.0, 4.0) + seq("step", 0, .5, 1, 1.5, 2, 2.5, 3)}
 

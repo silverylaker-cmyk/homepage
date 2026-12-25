@@ -3,6 +3,7 @@ import math
 import bpy
 import numpy as np
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 from common import *
 from bear import Bear
 from shots import BEAR, FLESH, MARKS, SKIN, darken, pulse, step, tunnel
@@ -181,7 +182,7 @@ def set_nose():
     reset()
     world([(0, (.45, .20, .14)), (.5, (1.0, .52, .30)), (.62, (.55, .38, .60)), (1, (.12, .25, .62))], .6)
     skin = mat("skin", **{**SKIN, "sss_scale": .22, "var_scale": .25, "bump_scale": 2.5})
-    s = SDF((-8.5, -5.2, -9.5), (8.5, 4, 7), .085)
+    s = SDF((-8.5, -5.2, -12.5), (8.5, 4, 7), .085)
     s.add(s.ell((0, 6.5, -1), (9.5, 7.2, 12)), .1)
     s.add(s.curve(spline([(0, .2, 6), (0, -.9, 3.6), (0, -2.0, 1.6), (0, -2.7, .2)], 60), np.linspace(1.0, 1.45, 60)), .9)
     s.add(s.ell((0, -2.9, -.1), (1.45, 1.35, 1.2)), .5)
@@ -191,7 +192,7 @@ def set_nose():
         s.add(s.curve(spline([(0, -1.35, -3.95), (q * .8, -1.25, -3.75), (q * 1.9, -.8, -4.5), (q * 2.5, -.3, -5.4)], 30), np.linspace(.42, .22, 30)), .25)
         s.add(s.curve(spline([(0, -1.1, -7.2), (q * 1.2, -1.0, -6.95), (q * 2.5, -.3, -5.5)], 30), np.linspace(.55, .22, 30)), .25)
     s.sub(s.ell((0, -.6, -3.0), (.28, .5, .8)), .4)                            # philtrum
-    s.add(s.ell((0, .3, -9.2), (2.6, 1.6, 1.6)), .8)                           # chin
+    s.add(s.ell((0, .9, -9.3), (2.9, 1.7, 1.8)), 2.2)                           # chin
     s.sub(s.ell((0, -.5, -5.45), (2.05, 3.0, 1.18)), .15)                      # open mouth
     NOS = [spline([(q * 1.05, -2.15, -1.9), (q * 1.02, -1.75, -.7), (q * .85, -1.0, .5), (q * .7, .6, 1.4)], 60) for q in (-1, 1)]
     for c in NOS:
@@ -231,7 +232,7 @@ def set_nose():
     sv = rng.normal(size=(60, 3)) * (2.6, 1.0, 1.7) + (.6, -7.0, -2.4)
     mist = Streaks(60, [(.9, .97, 1)], 1.8, .03, .7, 7)
     IN = spline([(3.6, -12.2, -6.2), (2.4, -10.0, -5.2), (-.4, -8.0, -3.7), (-1.2, -6.0, -2.7), (.5, -4.0, -3.2), (1.10, -2.35, -2.6), (1.03, -1.9, -1.0), (.9, -1.2, .4)], 300)
-    LOOP = spline([(1.02, -1.8, -1.0), (1.2, -4.4, -3.4), (1.6, -6.4, -4.4), (1.2, -7.2, -3.6), (-.2, -6.8, -2.9), (-1.0, -5.4, -2.6), (-.3, -3.6, -3.4), (0, -1.8, -5.1), (0, 1.0, -5.7)], 300)
+    LOOP = spline([(1.02, -1.8, -1.0), (1.2, -4.4, -3.4), (1.6, -6.4, -4.4), (1.2, -7.2, -3.6), (-.2, -6.8, -2.9), (-1.3, -5.8, -4.0), (-1.1, -4.8, -6.6), (-.4, -4.0, -9.6), (0, -3.2, -13)], 300)
     TI = [np.gradient(c, axis=0) for c in (IN, LOOP)]
 
     def along(c, d, k):
@@ -270,21 +271,20 @@ def set_nose():
         MARKS["L1"] = V((1.35, -2.75, -1.15))
 
     def sneeze(t):
-        """Aa-choo on the downbeat: out of the nostril, one loop, then down into the mouth."""
+        """Aa-choo on the downbeat: out of the nostril, one loop, then tumbling down past the chin."""
         wind.hide()
         T0 = .5
         jerk = math.exp(-max(0, t - T0) * 7) if t >= T0 else 0
         ob.scale = (1 + .06 * jerk + .05 * seg(t, 0, .4) * (t < T0), 1, 1)
         ob.rotation_euler = (-.05 * seg(t, 0, .45) * (t < T0) + .07 * jerk, 0, 0)
-        k = seg(t, T0, 3.0)
+        k = seg(t, T0, 4.4)       # still falling when we cut
         k = k ** .72
         p, d = along(LOOP, TI[1], k)
         if t < T0:
             p = V((1.0, -.5, .9))
         a = -t * 4 * math.pi
         side = d.cross(V((1, 0, 0))).normalized()
-        spin = ease(seg(t, 2.0, 2.4))
-        b.place(p, side * math.cos(a) + d.cross(side) * math.sin(a) if t < 2 else (0, -.6, 1), d.lerp(V((0, .5, -1)), spin), squash=1.1)
+        b.place(p, side * math.cos(a) + d.cross(side) * math.sin(a), d, squash=1.1)
         b.pose((-1, -.3, .5 * math.sin(t * 19)), (1, -.3, -.5 * math.sin(t * 19)), (-.6, -.3, -1), (.6, .3, -1))
         for i, o in enumerate(stars):
             dt = t - T0
@@ -300,12 +300,61 @@ def set_nose():
                 mist.put(i, HIDDEN, (0, 0, 1))
         sh = .16 * jerk
         q = ease(seg(t, 1.0, 2.6))
-        camera((mix(1.6, .6, q) + sh * math.sin(t * 70), mix(-11.2, -10.4, q), mix(-4.8, -4.6, q) + sh * math.cos(t * 83)), (mix(.35, 0, q), -2, mix(-2.4, -3.9, q)), 28, 5.6,
+        camera((mix(1.6, .6, q) + sh * math.sin(t * 70), mix(-11.2, -10.4, q), mix(-4.8, -4.6, q) + sh * math.cos(t * 83)), (mix(.35, 0, q), -2, mix(-2.4, -4.9, q)), 28, 5.6,
                focus=(0, max(-8.5, p.y), -3), roll=.05 * jerk)
         MARKS["bang"] = V((-2.6, -4, -.2))
         MARKS["L1"] = V((0, -1.4, -6.9))
 
-    return {"n1_nose": (4, approach), "n3_sneeze": (3, sneeze)}
+    # the way back: heights of the chin / lower lip in front, and of the lip / tongue inside the mouth
+    trees = []
+    for o in [ob] + [x for x in bpy.context.scene.objects if x.name.startswith(("lipl", "tongue"))]:
+        trees.append(BVHTree.FromPolygons(verts(o).tolist() if o.name[0] != "t" else (verts(o) + np.array(o.location)).tolist(), [tuple(p.vertices) for p in o.data.polygons]))
+
+    def cast(p, d):
+        return [h[0] for h in (t.ray_cast(V(p), V(d)) for t in trees) if h[0]]
+    zs = np.linspace(-12, -6.5, 80)
+    front = np.array([min([h.y for h in cast((0, -9, z), (0, 1, 0))] or [0]) for z in zs])
+    front = np.convolve(np.pad(front, 6, mode="edge"), np.hanning(15)[1:-1] / np.hanning(15).sum(), "valid")
+    yin = np.linspace(-2.0, 3.0, 60)
+    sill = np.array([max([h.z for h in cast((0, y, -5.4), (0, 0, -1))] + [-6.55]) for y in yin])
+    sill = np.convolve(np.pad(sill, 4, mode="edge"), np.ones(9) / 9, "valid")
+    skin_y, floor_z = lambda z: float(np.interp(z, zs, front)), lambda y: float(np.interp(y, yin, sill))
+
+    def climb_in(t):
+        """Up the chin one pull per beat, over the lower lip, a wave, and on foot into the mouth."""
+        wind.hide()
+        mist.hide()
+        for o in stars:
+            o.location = HIDDEN
+        ob.scale, ob.rotation_euler = (1, 1, 1), (0, 0, 0)
+        SC = .92
+        z1, ylip = -7.75, -1.55
+        if t < 2.0:
+            z = mix(-10.3, z1, (int(t * 2) + ease(seg(t * 2 % 1, 0, .6))) / 4)
+            up = V((0, skin_y(z + 1.0) - skin_y(z), 1.0)).normalized()
+            p = V((0, min(skin_y(z), skin_y(z + .5), skin_y(z + 1.0)) - .34, z))
+            b.place(p, (0, 1, 0), up, scale=SC)
+            b.climb(step(t))
+        elif t < 2.5:
+            k = seg(t, 2.0, 2.5)
+            p = V((0, skin_y(z1) - .45, z1)).lerp(V((0, ylip, floor_z(ylip))), ease(k)) + V((0, -.55 * math.sin(math.pi * k), .55 * math.sin(math.pi * k)))
+            b.place(p, (.9 * k, 1 - 1.9 * k, 0), squash=1.08, scale=SC)
+            b.pose((-.6, -.4, 1), (.6, -.4, 1), (-.25, -.6, -.8), (.25, .2, -1))
+        elif t < 3.25:                                       # ta-dah
+            b.place((0, ylip, floor_z(ylip)), (.15, -1, 0), squash=1 - .16 * math.exp(-(t - 2.5) / .07), scale=SC)
+            b.wave((t - 2.5) * 4 * math.pi / 9)
+            b.blink(t, happy=True)
+        else:                                                # turn round and stroll in
+            k = seg(t, 3.5, 5.0)
+            y = mix(ylip, 1.9, k)
+            a = math.pi * ease(seg(t, 3.25, 3.6))
+            b.place((0, y, floor_z(y)), (math.sin(a) + .10 * (a == math.pi), -math.cos(a), 0), scale=SC)
+            b.walk(step(t), 1 if t > 3.4 else .3)
+        q, w = ease(seg(t, .6, 2.6)), ease(seg(t, 3.0, 5.0))
+        camera((mix(3.6, .5, q), mix(-8.2, -8.6, q) + 1.6 * w, mix(-9.6, -5.7, q)), (0, -1.3, mix(-8.9, -5.75, q) + .1 * w), 29, 4, focus=(0, -1.6 + 1.5 * w, mix(-8.8, -5.9, q)))
+        MARKS["L1"] = V((0, -1.4, -6.9))
+
+    return {"n1_nose": (4, approach), "n3_sneeze": (3, sneeze), "n4_climb": (5, climb_in)}
 
 
 # =============================================================== nasal cavity: surfing the cilia
@@ -487,7 +536,9 @@ def set_mouth():
     for r, yy, k in [(.30, 2.75, 1.0), (.26, 3.75, .90)]:                      # the two arches framing the tonsils
         s.add(s.curve(spline([(-1.85 * k, yy, -2.2), (-1.65 * k, yy, -.7), (-1.05 * k, yy, .75), (0, yy, 1.12), (1.05 * k, yy, .75), (1.65 * k, yy, -.7), (1.85 * k, yy, -2.2)], 90), r), .22)
     ob = s.mesh("mouth", flesh)
-    co = verts(ob)
+    co = verts(ob).copy()
+    sm = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+    loose = np.exp(-((co[:, 1] - 3.0) / 1.0) ** 2) * sm((co[:, 2] + .5) / 1.2) * np.exp(-(co[:, 0] / 1.7) ** 2)      # the soft palate
     dark_attr(ob, (co[:, 1] - 4.2) / 1.6)
     ball("deep", (2.2, .3, 2.2), mat("deep", (.002, .001, .001), 1, spec=0), (0, 7.6, -1.0))
     tm = mat("tongue", (.84, .30, .30), .38, sss=1, radius=(1, .3, .2), sss_scale=.25, coat=.45, var=(.72, .20, .22), var_scale=1.0, bump=.6, bump_scale=16, bump_dist=.03, voronoi=True)
@@ -507,13 +558,13 @@ def set_mouth():
     s = SDF((-.7, -.6, -1.75), (.7, .6, .4), .04)
     s.add(s.curve(np.linspace((0, 0, .2), (0, 0, -1.0), 40), np.linspace(.30, .17, 40)), .1)
     s.add(s.ell((0, 0, -1.12), (.27, .25, .33)), .18)
-    s.mesh("uvula", pink, uv)
+    uo = s.mesh("uvula", pink, uv)
+    uco = verts(uo).copy()
     ton = []
     for q in (-1, 1):
         e = empty("ton", (q * 1.40, 3.0, -.62))
         o = ball("tonsil", (.55, .50, .70), mat("tonsil", (.94, .42, .38), .3, sss=1, radius=(1, .3, .2), sss_scale=.25, coat=.7, bump=.5, bump_scale=5, bump_dist=.05), parent=e)
         ton.append(e)
-    spit = [ball("spit", .05, see_through(mat("spit", (.9, .97, 1), .02, coat=1), .4), HIDDEN, n=10) for _ in range(1)]
     light("AREA", (0, -5.0, .6), 260, (1, .88, .76), 2.2, (0, 2, -.4))
     light("AREA", (1.2, 1.6, 1.9), 60, (1, .60, .50), 1.0, (0, 3, -.8))
     light("AREA", (-1.6, .5, 1.7), 45, (1, .70, .62), 1.0, (0, 2.5, -1))
@@ -521,54 +572,86 @@ def set_mouth():
     b = BEAR[0] = Bear(lamp=0)
     LEFT, RIGHT = V((-1.05, 2.62, .0)), V((1.05, 2.62, .0))
     HANG = lambda a: V((0, 2.62, 1.05)) + V((math.sin(a), 0, -math.cos(a))) * 1.30
-    # each hop takes one beat: tongue, tongue, left tonsil, right tonsil, uvula
-    hops = [(0, V((0, -2.9, 2.4)), 0), (.5, V((0, -1.2, TOP(-1.2))), .55), (1.0, V((-.15, .8, TOP(.8))), .8), (1.5, LEFT, .45), (2.0, RIGHT, .22), (2.5, HANG(.55) + V((0, -.28, -1.0)), 0)]
+    # each hop takes one beat: tongue, left tonsil, right tonsil, uvula
+    hops = [(1.0, V((0, -1.2, TOP(-1.2))), 0), (1.5, V((-.15, .8, TOP(.8))), .8), (2.0, LEFT, .45), (2.5, RIGHT, .22), (3.0, HANG(.40) + V((0, -.28, -1.0)), 0)]
+    S0, OUT = 3.0, 7.0                                       # snoring starts / the third snore swallows the bear
+
+    def snore(t):
+        """(rattle, puff): one second of rattling breath in, one second of breath out."""
+        if t < S0:
+            return 0, 0
+        q = (t - S0) % 2
+        return (math.sin(math.pi * q) ** .6, 0) if q < 1 else (0, math.sin(math.pi * (q - 1)) ** .8)
 
     def play(t):
-        for e, t0 in zip(ton, (1.5, 2.0)):                   # tonsils squash like bouncy cushions
+        for e, t0 in zip(ton, (2.0, 2.5)):                   # tonsils squash like bouncy cushions
             dt = t - t0
             j = .34 * math.exp(-dt * 5) * math.cos(dt * 22) if dt > 0 else .03 * math.sin(2 * math.pi * t)
+            j += .10 * snore(t)[0] * math.sin(8 * math.pi * t)
             e.scale = (1 + .35 * j, 1 + .35 * j, 1 - j)
+        rat, puff = snore(t)
+        ph = 8 * math.pi * t                                 # four flaps a second, same pulse as the sound
+        # soft palate: sucked back and flapping on the way in, billowing forward on the way out
+        flap = np.sin(ph - co[:, 1] * 2.2 + abs(co[:, 0]) * 1.4)
+        P = co.copy()
+        P[:, 2] -= loose * (rat * (.16 + .24 * flap) - .10 * puff)
+        P[:, 1] += loose * (rat * (.18 + .16 * flap) - .34 * puff)
+        set_verts(ob, P)
+        # uvula: a wave runs down to the tip
+        bend = lambda u: rat * (.34 * u ** 1.5 + .42 * u * np.sin(ph - 2.6 * u)) - .62 * puff * u ** 1.4
+        u = np.clip(-uco[:, 2] / 1.35, 0, 1.1)
+        P = uco.copy()
+        P[:, 1] += bend(u)
+        P[:, 0] += .16 * rat * u * np.sin(ph * .5 - 2 * u)
+        P[:, 2] *= 1 + .10 * rat * math.sin(ph)
+        set_verts(uo, P)
+        lift = V((0, rat * (.18 + .16 * math.sin(ph - 5.8)) - .34 * puff, -rat * (.16 + .24 * math.sin(ph - 5.8)) + .10 * puff)) * .85
+        uv.location = V((0, 2.62, 1.05)) + lift
+        tip = lift + V((.16 * rat * math.sin(ph * .5 - 2), float(bend(.95)), 0))
         ang = 0
-        if t < 2.5:
-            ang = .06 * math.sin(2 * math.pi * t)
-            i = min(4, int(t * 2))
+        if t < 1.0:                                          # strolling in over the tongue
+            y = mix(-3.3, -1.2, t)
+            b.place((0, y, TOP(y)), (0, 1, 0))
+            b.walk(step(t))
+            b.look(yaw=18 * math.sin(2 * math.pi * t), pitch=-6)
+        elif t < S0:
+            i = min(3, int(t * 2) - 2)
             (t0, p0, _), (_, p1, h) = hops[i], hops[i + 1]
             k = (t - t0) / .5
-            p = p0.lerp(p1, k if i else k * k) + V((0, 0, h * 4 * k * (1 - k) * (i > 0)))
+            p = p0.lerp(p1, k) + V((0, 0, h * 4 * k * (1 - k)))
             sq = 1 - .26 * math.exp(-(t % .5) / .05) * (i > 0) + .10 * math.sin(math.pi * k)
             f = p1 - p0
-            b.place(p, (f.x * .6, -.9 if i in (2, 3) else 1, 0), (.12 * f.x, 0, 1), squash=sq)
+            b.place(p, (f.x * .6, -.9 if i in (1, 2) else 1, 0), (.12 * f.x, 0, 1), squash=sq)
             q = math.sin(math.pi * k)
             b.pose((-.75, -.1, -.5 + 1.4 * q), (.75, -.1, -.5 + 1.4 * q), (-.35 * q - .05, -.3 * q, -1), (.35 * q + .05, .3 * q, -1))
-            b.blink(t, happy=i in (2, 3))
-        elif t < 4.0:                                        # swing on the uvula, extremes on the beat
-            ang = .62 * math.cos(2 * math.pi * (t - 2.5) / 1.0)
-            h = HANG(ang)
-            d = V((-math.sin(ang), -.0, math.cos(ang)))
-            b.place(h + V((0, -.26, 0)) - d * .86, (0, 1, 0) if t < 2.5 else (.25, -1, 0), d)
-            b.pose((-.12, .35, 1), (.12, .35, 1), (-.25 - .3 * math.sin(ang), -.3, -1), (.25 - .3 * math.sin(ang), .2, -1))
-            b.look(pitch=-6, roll=-12 * ang)
-            b.blink(t, happy=True)
-        else:                                                # let go and dive into the throat
-            k = seg(t, 4.0, 4.9)
-            ang = .5 * math.exp(-(t - 4.0) * 1.2) * math.cos(2 * math.pi * (t - 4.0) * 1.2 + math.pi)
-            p0 = HANG(-.62) + V((0, -.26, -.86))
-            p = p0.lerp(V((0, 6.9, -1.3)), k) + V((0, 0, .30 * math.sin(math.pi * min(1, k * 1.15))))
+            b.blink(t, happy=i in (1, 2))
+        elif t < OUT:                                        # hanging on while the giant snores
+            ang = .40 * math.cos(math.pi * (t - S0))
+            h = HANG(ang) + tip
+            d = V((-math.sin(ang) + .10 * rat * math.sin(ph), -.50 * rat + .95 * puff, math.cos(ang))).normalized()
+            b.place(h + V((0, -.26, 0)) - d * .86, (.25, -1, 0), d)
+            kick = math.sin(ph * .5)
+            b.pose((-.12, .35, 1), (.12, .35, 1), (-.25 - .5 * puff, -.3 + .5 * kick * rat, -1), (.25 + .5 * puff, .2 - .5 * kick * rat, -1))
+            b.look(pitch=-6 + 12 * rat, roll=-12 * ang + 9 * rat * math.sin(ph))
+            b.blink(.5, happy=puff > .15)
+        else:                                                # the next breath in takes the bear along
+            k = seg(t, OUT + .1, OUT + .95) ** 1.3
+            ang = .40 * math.exp(-(t - OUT)) * math.cos(math.pi * (t - S0))
+            p0 = HANG(.40) + V((0, -.26, -.86))
+            p = p0.lerp(V((0, 6.9, -1.3)), k) + V((0, 0, .15 * math.sin(math.pi * min(1, k * 1.15))))
             b.place(p, (0, 1 - k, -k), (0, .4 + k, 1 - 1.3 * k), squash=1.12)
             fly_pose(b, t)
         uv.rotation_euler = (0, -ang, 0)
-        uv.scale = (1, 1, 1 + .16 * (2.5 <= t < 4.0) * (1 + .3 * math.cos(4 * math.pi * t)))
-        k = ease(seg(t, .2, 2.2))
-        z = ease(seg(t, 4.0, 5.0))
-        camera((mix(.75, .12, k) + .55 * z, mix(-4.9, -1.2, k) + 2.9 * z, mix(.15, .10, k) - .1 * z), (0, 3, mix(-.35, -.18, k) - .35 * z), mix(20, 23, k), 3.6,
-               focus=(0, 2.6, -.2), roll=.10 * z)
-        MARKS["L1"] = uv.matrix_world @ V((.18, -.2, -.35)) if t > 2.5 else V((.22, 2.4, .35))
+        k = ease(seg(t, .4, 2.8))
+        z = ease(seg(t, OUT, OUT + 1))
+        j = ease(seg(t, 3.0, 5.0)) * (1 - z)
+        camera((mix(.75, .12, k) + .55 * z + .35 * j, mix(-4.9, -1.2, k) + 2.9 * z + .55 * j, mix(.15, .10, k) - .1 * z - .15 * j + .025 * rat * math.sin(ph)),
+               (0, 3, mix(-.35, -.18, k) - .35 * z + .12 * j), mix(20, 23, k), 3.6, focus=(0, 2.6, -.2), roll=.10 * z)
+        MARKS["L1"] = uv.matrix_world @ V((.18, -.2, -.35)) if t > S0 else V((.22, 2.4, .35))
         MARKS["L2"] = V((-1.35, 2.75, -.55))
-        MARKS["L3"] = V((1.35, 2.75, -.55))
-        MARKS["bang"] = V((-1.5, 1.5, .9))
+        MARKS["L4"] = V((.85, 2.45, .95)) + lift
 
-    return {"m1_mouth": (5, play)}
+    return {"m1_mouth": (8, play)}
 
 
 # =============================================================== throat dive (built along +Y = "down")

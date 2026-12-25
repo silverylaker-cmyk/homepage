@@ -1,6 +1,6 @@
 # 귀·코·목 대탐험 3D (Ear, Nose & Throat Expedition 3D)
 
-`../ear-expedition`의 도트 애니메이션을 Blender(Cycles)로 다시 만들고, 코와 목까지 확장한 3D 버전. 106초, 1280x720.
+`../ear-expedition`의 도트 애니메이션을 Blender(Cycles)로 다시 만들고, 코와 목까지 확장한 3D 버전. 114초, 1280x720.
 캐릭터·무대·악보·효과음은 모두 코드로 만들었습니다. 외부 에셋은 자막 글꼴(Jua, OFL)과 음악 연주용 사운드폰트(FluidR3 GM, MIT)뿐입니다.
 
 | 파일 | 역할 |
