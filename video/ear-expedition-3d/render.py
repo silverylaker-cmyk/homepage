@@ -22,6 +22,7 @@ ap.add_argument("--res", default="1280x720")
 ap.add_argument("--samples", type=int, default=24)
 ap.add_argument("--shot")
 ap.add_argument("--threads", type=int, default=0)
+ap.add_argument("--reverse", action="store_true")
 ap.add_argument("--range", help="a/b: render only frames with index %% b == a")
 a = ap.parse_args()
 
@@ -42,6 +43,8 @@ for name in a.sets.split(","):
         if a.range:
             r0, r1 = map(int, a.range.split("/"))
             frames = [f for f in frames if f % r1 == r0]
+        if a.reverse:                                # a second process can work from the end
+            frames = list(frames)[::-1]
         d = os.path.join(a.out, shot)
         os.makedirs(d, exist_ok=True)
         t1 = time.time()
